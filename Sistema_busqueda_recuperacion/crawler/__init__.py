@@ -6,6 +6,7 @@ from crawler.spider import CrawlResult, WebSpider, crawl_site
 
 __all__ = [
     "CrawlResult",
+    "DEFAULT_SEED_CATALOG",
     "DocumentImportError",
     "ImportResult",
     "IndexResult",
@@ -15,6 +16,7 @@ __all__ = [
     "compute_doc_id",
     "crawl_site",
     "extract_links",
+    "import_bytes",
     "import_directory",
     "import_document",
     "import_docx",
@@ -24,12 +26,14 @@ __all__ = [
     "is_spanish_content",
     "parse_html",
     "prepare_solr_document",
+    "run_catalog_crawl",
     "run_crawl_pipeline",
 ]
 
 _IMPORTER_EXPORTS = {
     "DocumentImportError",
     "ImportResult",
+    "import_bytes",
     "import_directory",
     "import_document",
     "import_docx",
@@ -40,7 +44,7 @@ _IMPORTER_EXPORTS = {
 
 def __getattr__(name: str):
     """Carga diferida de pipeline e importers para evitar RuntimeWarning con `python -m`."""
-    if name in {"PipelineResult", "run_crawl_pipeline"}:
+    if name in {"DEFAULT_SEED_CATALOG", "PipelineResult", "run_catalog_crawl", "run_crawl_pipeline"}:
         from crawler import pipeline
 
         return getattr(pipeline, name)

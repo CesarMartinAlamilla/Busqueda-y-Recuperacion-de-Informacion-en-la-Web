@@ -3,12 +3,13 @@
 import argparse
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import io
 import logging
 from pathlib import Path
 import re
 import sys
 from typing import Any, Iterable, Sequence
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from docx import Document as DocxDocument
 from docx.opc.exceptions import PackageNotFoundError
@@ -138,6 +139,7 @@ def _resolve_url_and_domain(
     path: Path,
     source_url: str | None,
     domain: str | None,
+    default_url: str | None = None,
 ) -> tuple[str, str]:
     """Determina URL canónica y dominio normalizado para un documento importado."""
     if source_url is not None and source_url.strip():
@@ -152,9 +154,9 @@ def _resolve_url_and_domain(
             return clean_url, resolved_domain
         raise DocumentImportError(f"source_url inválida para documento '{path.name}': '{source_url}'.")
 
-    file_uri = path.resolve().as_uri()
+    fallback_uri = default_url or path.resolve().as_uri()
     resolved_domain = _normalize_whitespace(domain).lower() if domain and domain.strip() else DEFAULT_LOCAL_DOMAIN
-    return file_uri, resolved_domain
+    return fallback_uri, resolved_domain
 
 
 def _validate_readable_file(file_path: str | Path, expected_ext: str | None = None) -> Path:
@@ -187,6 +189,7 @@ def _build_solr_document(
     category: str,
     source_url: str | None,
     domain: str | None,
+    default_url: str | None = None,
     require_spanish: bool,
     min_content_length: int,
 ) -> dict:
@@ -201,7 +204,7 @@ def _build_solr_document(
             f"Documento '{path.name}' descartado: el contenido no parece estar en español."
         )
 
-    clean_url, resolved_domain = _resolve_url_and_domain(path, source_url, domain)
+    clean_url, resolved_domain = _resolve_url_and_domain(path, source_url, domain, default_url=default_url)
     clean_category = _normalize_whitespace(category) if isinstance(category, str) else ""
     clean_title = _normalize_whitespace(title) or _title_from_path(path)
 
@@ -220,20 +223,21 @@ def _build_solr_document(
     return prepared
 
 
-def import_pdf(
-    file_path: str | Path,
-    category: str = "general",
-    source_url: str | None = None,
-    domain: str | None = None,
-    title: str | None = None,
-    require_spanish: bool = True,
-    min_content_length: int = 50,
+def _import_pdf_stream(
+    stream: str | io.BytesIO,
+    *,
+    path: Path,
+    category: str,
+    source_url: str | None,
+    domain: str | None,
+    default_url: str | None,
+    title: str | None,
+    require_spanish: bool,
+    min_content_length: int,
 ) -> dict:
-    """Extrae título, texto en español y metadatos de un archivo PDF para Solr."""
-    path = _validate_readable_file(file_path, expected_ext=".pdf")
-
+    """Extrae texto en español y metadatos desde una ruta o stream PDF."""
     try:
-        reader = PdfReader(str(path))
+        reader = PdfReader(stream)
         if reader.is_encrypted:
             try:
                 decrypt_status = reader.decrypt("")
@@ -281,6 +285,31 @@ def import_pdf(
         category=category,
         source_url=source_url,
         domain=domain,
+        default_url=default_url,
+        require_spanish=require_spanish,
+        min_content_length=min_content_length,
+    )
+
+
+def import_pdf(
+    file_path: str | Path,
+    category: str = "general",
+    source_url: str | None = None,
+    domain: str | None = None,
+    title: str | None = None,
+    require_spanish: bool = True,
+    min_content_length: int = 50,
+) -> dict:
+    """Extrae título, texto en español y metadatos de un archivo PDF para Solr."""
+    path = _validate_readable_file(file_path, expected_ext=".pdf")
+    return _import_pdf_stream(
+        str(path),
+        path=path,
+        category=category,
+        source_url=source_url,
+        domain=domain,
+        default_url=None,
+        title=title,
         require_spanish=require_spanish,
         min_content_length=min_content_length,
     )
@@ -322,20 +351,21 @@ def _extract_docx_text_and_heading(document: Any) -> tuple[str, str]:
     return _clean_extracted_text(" ".join(chunks)), first_heading
 
 
-def import_docx(
-    file_path: str | Path,
-    category: str = "general",
-    source_url: str | None = None,
-    domain: str | None = None,
-    title: str | None = None,
-    require_spanish: bool = True,
-    min_content_length: int = 50,
+def _import_docx_stream(
+    stream: str | io.BytesIO,
+    *,
+    path: Path,
+    category: str,
+    source_url: str | None,
+    domain: str | None,
+    default_url: str | None,
+    title: str | None,
+    require_spanish: bool,
+    min_content_length: int,
 ) -> dict:
-    """Extrae título, texto en español y metadatos de un archivo DOCX para Solr."""
-    path = _validate_readable_file(file_path, expected_ext=".docx")
-
+    """Extrae texto en español y metadatos desde una ruta o stream DOCX."""
     try:
-        document = DocxDocument(str(path))
+        document = DocxDocument(stream)
         clean_content, first_heading = _extract_docx_text_and_heading(document)
         core_props = document.core_properties
         meta_title = _normalize_whitespace(str(core_props.title or ""))
@@ -359,6 +389,83 @@ def import_docx(
         category=category,
         source_url=source_url,
         domain=domain,
+        default_url=default_url,
+        require_spanish=require_spanish,
+        min_content_length=min_content_length,
+    )
+
+
+def import_docx(
+    file_path: str | Path,
+    category: str = "general",
+    source_url: str | None = None,
+    domain: str | None = None,
+    title: str | None = None,
+    require_spanish: bool = True,
+    min_content_length: int = 50,
+) -> dict:
+    """Extrae título, texto en español y metadatos de un archivo DOCX para Solr."""
+    path = _validate_readable_file(file_path, expected_ext=".docx")
+    return _import_docx_stream(
+        str(path),
+        path=path,
+        category=category,
+        source_url=source_url,
+        domain=domain,
+        default_url=None,
+        title=title,
+        require_spanish=require_spanish,
+        min_content_length=min_content_length,
+    )
+
+
+def import_bytes(
+    data: bytes,
+    filename: str,
+    category: str = "general",
+    source_url: str | None = None,
+    domain: str | None = None,
+    title: str | None = None,
+    require_spanish: bool = True,
+    min_content_length: int = 50,
+) -> dict:
+    """Importa un documento PDF o DOCX desde bytes en memoria para carga vía API/web."""
+    if not data:
+        raise DocumentImportError("El archivo recibido está vacío.")
+
+    safe_name = Path(filename or "").name.strip()
+    if not safe_name:
+        raise DocumentImportError("El nombre del archivo no puede estar vacío.")
+
+    virtual_path = Path(safe_name)
+    ext = virtual_path.suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        raise DocumentImportError(
+            f"Tipo de archivo no soportado '{ext or '(sin extensión)'}' en '{safe_name}'."
+        )
+
+    default_url = f"file:///uploads/{quote(safe_name)}"
+    buffer = io.BytesIO(data)
+    if ext == ".pdf":
+        return _import_pdf_stream(
+            buffer,
+            path=virtual_path,
+            category=category,
+            source_url=source_url,
+            domain=domain,
+            default_url=default_url,
+            title=title,
+            require_spanish=require_spanish,
+            min_content_length=min_content_length,
+        )
+    return _import_docx_stream(
+        buffer,
+        path=virtual_path,
+        category=category,
+        source_url=source_url,
+        domain=domain,
+        default_url=default_url,
+        title=title,
         require_spanish=require_spanish,
         min_content_length=min_content_length,
     )

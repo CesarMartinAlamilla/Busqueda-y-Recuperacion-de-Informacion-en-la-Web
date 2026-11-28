@@ -10,6 +10,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 from crawler.parser import (
+    DEFAULT_MIN_CONTENT_LENGTH,
     _extract_domain,
     _normalize_url,
     extract_links,
@@ -63,7 +64,7 @@ class WebSpider:
         timeout: int = 10,
         delay: float = 0.25,
         same_domain_only: bool = True,
-        min_content_length: int = 50,
+        min_content_length: int = DEFAULT_MIN_CONTENT_LENGTH,
         respect_robots: bool = True,
         user_agent: str = "BuscadorES-Bot/1.0 (+https://github.com/CesarMartinAlamilla/Busqueda-y-Recuperacion-de-Informacion-en-la-Web)",
         session: requests.Session | None = None,

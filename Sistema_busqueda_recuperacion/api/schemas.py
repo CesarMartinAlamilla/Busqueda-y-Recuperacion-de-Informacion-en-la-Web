@@ -74,3 +74,51 @@ class CrawlResponse(BaseModel):
     documents_indexed: int = Field(..., ge=0)
     documents_discarded: int = Field(..., ge=0)
     message: str
+
+
+class ImportDocumentRequest(BaseModel):
+    """Contrato de entrada para importar un archivo PDF o DOCX desde navegador/API."""
+
+    filename: str = Field(..., min_length=1, description="Nombre del archivo (.pdf o .docx).")
+    content_base64: str = Field(..., min_length=1, description="Contenido del archivo codificado en Base64.")
+    category: str = Field(default="general", min_length=1, description="Categoría en Solr (category_s).")
+    title: str | None = Field(default=None, description="Título opcional para sobrescribir metadatos.")
+    source_url: str | None = Field(default=None, description="URL de origen opcional.")
+    domain: str | None = Field(default=None, description="Dominio lógico opcional para domain_s.")
+
+
+class ImportDocumentResponse(BaseModel):
+    """Contrato de respuesta tras indexar un documento PDF/DOCX en Solr."""
+
+    status: str
+    id: str
+    title: str
+    url: str
+    domain_s: str
+    category_s: str
+    doc_type_s: str
+    published_at_dt: str
+    content_preview: str
+    solr_total_count: int = Field(..., ge=0)
+    message: str
+
+
+class CorpusDocumentItem(BaseModel):
+    """Resumen de un documento almacenado actualmente en Solr."""
+
+    id: str
+    title: str
+    url: str
+    domain_s: str
+    category_s: str
+    doc_type_s: str
+    published_at_dt: str
+    content_preview: str
+
+
+class CorpusStatusResponse(BaseModel):
+    """Estado del corpus real en Solr con conteos facetados y documentos."""
+
+    total: int = Field(..., ge=0)
+    facets: SearchFacets = Field(default_factory=SearchFacets)
+    documents: list[CorpusDocumentItem] = Field(default_factory=list)

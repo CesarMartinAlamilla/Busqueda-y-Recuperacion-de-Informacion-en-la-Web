@@ -1,5 +1,6 @@
 """Pruebas unitarias para crawler/importers.py y la integración de POST /api/crawl."""
 
+import base64
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -12,10 +13,11 @@ import pytest
 import requests
 
 import api.main as api_main
-from api.schemas import CrawlRequest, CrawlResponse
+from api.schemas import CorpusStatusResponse, CrawlRequest, CrawlResponse, ImportDocumentRequest, ImportDocumentResponse
 import crawler
 from crawler.importers import (
     DocumentImportError,
+    import_bytes,
     import_directory,
     import_document,
     import_docx,
@@ -328,3 +330,73 @@ def test_api_crawl_connects_run_crawl_pipeline_and_validates_contract(monkeypatc
     with pytest.raises(HTTPException) as exc_info:
         api_main.crawl(payload)
     assert exc_info.value.status_code == 400
+
+
+def test_import_bytes_and_api_import_and_corpus_endpoints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    pdf_path = _create_sample_pdf(
+        tmp_path / "subido_web.pdf",
+        lines=[
+            "Este documento PDF en español describe la indexación automática de archivos",
+            "mediante Apache Solr y análisis morfológico para recuperación de información.",
+        ],
+        title="Documento Subido Vía Web",
+    )
+    pdf_bytes = pdf_path.read_bytes()
+
+    parsed_doc = import_bytes(pdf_bytes, filename="subido_web.pdf", category="Académico")
+    assert parsed_doc["doc_type_s"] == "pdf"
+    assert parsed_doc["domain_s"] == "local"
+    assert parsed_doc["url"] == "file:///uploads/subido_web.pdf"
+    assert parsed_doc["id"] == compute_doc_id("file:///uploads/subido_web.pdf")
+
+    fake_indexer = MagicMock()
+    fake_indexer.index_documents.return_value = MagicMock(batches_failed=0, documents_indexed=1, errors=[], discarded_reasons=[])
+    fake_indexer.count_documents.return_value = 77
+    monkeypatch.setattr(api_main, "SolrIndexer", lambda solr_url=None: fake_indexer)
+
+    req = ImportDocumentRequest(
+        filename="subido_web.pdf",
+        content_base64=base64.b64encode(pdf_bytes).decode("ascii"),
+        category="Académico",
+    )
+    resp = api_main.import_uploaded_document(req)
+    assert isinstance(resp, ImportDocumentResponse)
+    assert resp.status == "ok"
+    assert resp.doc_type_s == "pdf"
+    assert resp.solr_total_count == 77
+    assert resp.id == parsed_doc["id"]
+
+    mock_get_resp = _mock_response(
+        200,
+        {
+            "response": {
+                "numFound": 77,
+                "docs": [
+                    {
+                        "id": resp.id,
+                        "title": resp.title,
+                        "url": resp.url,
+                        "domain_s": "local",
+                        "category_s": "Académico",
+                        "doc_type_s": "pdf",
+                        "published_at_dt": resp.published_at_dt,
+                        "content": "Contenido de prueba en español",
+                    }
+                ],
+            },
+            "facet_counts": {
+                "facet_fields": {
+                    "domain_s": ["local", 1],
+                    "category_s": ["Académico", 1],
+                    "doc_type_s": ["pdf", 1],
+                }
+            },
+        },
+    )
+    monkeypatch.setattr(api_main.requests, "get", lambda *_args, **_kwargs: mock_get_resp)
+
+    corpus = api_main.get_corpus_status(q="*:*", doc_type="pdf", category=None, rows=10)
+    assert isinstance(corpus, CorpusStatusResponse)
+    assert corpus.total == 77
+    assert corpus.documents[0].doc_type_s == "pdf"
+    assert corpus.facets.doc_type_s[0].value == "pdf"

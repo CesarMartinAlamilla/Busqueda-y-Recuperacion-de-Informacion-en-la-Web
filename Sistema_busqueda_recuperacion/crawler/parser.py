@@ -1,11 +1,17 @@
 """Limpiador DOM, extractor de metadatos HTML y normalizador para Apache Solr 10."""
 
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import os
 import re
+import unicodedata
 from urllib.parse import urldefrag, urljoin, urlparse
+import warnings
 
-from bs4 import BeautifulSoup, Comment, FeatureNotFound
+from bs4 import BeautifulSoup, Comment, FeatureNotFound, XMLParsedAsHTMLWarning
+
+DEFAULT_MIN_CONTENT_LENGTH = 200
+DEFAULT_MIN_WORD_COUNT = 12
 
 NOISE_TAGS = (
     "script",
@@ -23,6 +29,7 @@ NOISE_TAGS = (
     "input",
     "select",
     "textarea",
+    "form",
 )
 
 NOISE_SELECTORS = (
@@ -31,6 +38,7 @@ NOISE_SELECTORS = (
     "[role='search']",
     "[role='complementary']",
     "[role='contentinfo']",
+    "[role='dialog']",
     "[aria-hidden='true']",
     "[hidden]",
     ".noprint",
@@ -43,6 +51,11 @@ NOISE_SELECTORS = (
     ".vector-column-start",
     ".vector-column-end",
     ".ambox",
+    ".breadcrumb",
+    ".breadcrumbs",
+    ".cookie-banner",
+    ".cookies",
+    ".navbar",
     "#siteSub",
     "#contentSub",
     "sup.reference",
@@ -112,18 +125,61 @@ SPANISH_FUNCTION_WORDS = {
 }
 
 
+SPANISH_MONTHS = {
+    "enero": 1,
+    "ene": 1,
+    "febrero": 2,
+    "feb": 2,
+    "marzo": 3,
+    "mar": 3,
+    "abril": 4,
+    "abr": 4,
+    "mayo": 5,
+    "may": 5,
+    "junio": 6,
+    "jun": 6,
+    "julio": 7,
+    "jul": 7,
+    "agosto": 8,
+    "ago": 8,
+    "septiembre": 9,
+    "setiembre": 9,
+    "sep": 9,
+    "sept": 9,
+    "octubre": 10,
+    "oct": 10,
+    "noviembre": 11,
+    "nov": 11,
+    "diciembre": 12,
+    "dic": 12,
+}
+
+_ZERO_WIDTH_OR_CONTROL_RE = re.compile(r"[\u200b-\u200f\ufeff\xad\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+_DECORATIVE_SYMBOLS_RE = re.compile(r"[•▪▸►◆■□●○¶|]+")
+_SPANISH_DATE_RE = re.compile(
+    r"(?i)(\d{1,2})\s+(?:de\s+)?([a-záéíóú]+)\s+(?:de\s+|del\s+)?(\d{4})"
+)
+
+
 def _make_soup(html: str) -> BeautifulSoup:
     """Construye un árbol BeautifulSoup usando lxml con respaldo a html.parser."""
     content = html if isinstance(html, str) else ""
-    try:
-        return BeautifulSoup(content, "lxml")
-    except FeatureNotFound:
-        return BeautifulSoup(content, "html.parser")
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+        try:
+            return BeautifulSoup(content, "lxml")
+        except FeatureNotFound:
+            return BeautifulSoup(content, "html.parser")
 
 
 def _normalize_whitespace(text: str) -> str:
-    """Colapsa espacios múltiples y corrige espaciado alrededor de signos de puntuación."""
-    collapsed = " ".join(text.split())
+    """Limpia caracteres especiales, normaliza Unicode NFC y colapsa espacios."""
+    if not isinstance(text, str) or not text:
+        return ""
+    cleaned = unicodedata.normalize("NFC", text)
+    cleaned = _ZERO_WIDTH_OR_CONTROL_RE.sub("", cleaned)
+    cleaned = _DECORATIVE_SYMBOLS_RE.sub(" ", cleaned)
+    collapsed = " ".join(cleaned.split())
     collapsed = re.sub(r"\s+([,.;:!?%)\]}»])", r"\1", collapsed)
     collapsed = re.sub(r"([(\[{«¿¡])\s+", r"\1", collapsed)
     return collapsed
@@ -167,15 +223,51 @@ def _extract_title(soup: BeautifulSoup, fallback_url: str) -> str:
 
 
 def _parse_iso_datetime(raw_value: str) -> str | None:
-    """Convierte una fecha ISO-8601 a formato UTC compatible con Solr."""
-    candidate = raw_value.strip()
+    """Convierte fechas ISO-8601, RFC-2822, DD/MM/YYYY o en español a UTC para Solr."""
+    candidate = _normalize_whitespace(raw_value) if isinstance(raw_value, str) else ""
     if not candidate:
         return None
-    if candidate.endswith(("Z", "z")):
-        candidate = f"{candidate[:-1]}+00:00"
+
+    iso_candidate = f"{candidate[:-1]}+00:00" if candidate.endswith(("Z", "z")) else candidate
+    parsed: datetime | None = None
     try:
-        parsed = datetime.fromisoformat(candidate)
+        parsed = datetime.fromisoformat(iso_candidate)
     except ValueError:
+        for fmt in (
+            "%Y/%m/%d",
+            "%Y/%m/%d %H:%M:%S",
+            "%d/%m/%Y",
+            "%d/%m/%Y %H:%M:%S",
+            "%d/%m/%Y %H:%M",
+            "%d-%m-%Y",
+            "%d-%m-%Y %H:%M:%S",
+        ):
+            try:
+                parsed = datetime.strptime(candidate, fmt)
+                break
+            except ValueError:
+                continue
+
+    if parsed is None:
+        try:
+            parsed = parsedate_to_datetime(candidate)
+        except (TypeError, ValueError, IndexError):
+            parsed = None
+
+    if parsed is None:
+        match = _SPANISH_DATE_RE.search(candidate)
+        if match:
+            day = int(match.group(1))
+            month_name = match.group(2).lower()
+            year = int(match.group(3))
+            month = SPANISH_MONTHS.get(month_name)
+            if month:
+                try:
+                    parsed = datetime(year, month, day, tzinfo=timezone.utc)
+                except ValueError:
+                    parsed = None
+
+    if parsed is None:
         return None
 
     if parsed.tzinfo is None:
@@ -189,11 +281,17 @@ def _extract_published_at(soup: BeautifulSoup) -> str:
     """Extrae la fecha de publicación desde metadatos HTML o usa la fecha UTC actual."""
     meta_candidates = (
         {"property": "article:published_time"},
+        {"property": "article:modified_time"},
         {"property": "og:published_time"},
+        {"property": "og:updated_time"},
         {"name": "pubdate"},
         {"name": "publishdate"},
         {"name": "date"},
         {"name": "DC.date.issued"},
+        {"name": "DC.date"},
+        {"name": "dcterms.created"},
+        {"name": "dcterms.modified"},
+        {"name": "last-modified"},
     )
     for attrs in meta_candidates:
         tag = soup.find("meta", attrs=attrs)
@@ -286,9 +384,24 @@ def extract_links(html: str, base_url: str, same_domain_only: bool = False) -> l
     return links
 
 
-def is_spanish_content(html: str, text: str, min_length: int = 50) -> bool:
-    """Valida si un documento tiene contenido suficiente y está en español."""
-    if not text or len(text.strip()) < min_length:
+def is_spanish_content(
+    html: str,
+    text: str,
+    min_length: int = 50,
+    min_words: int = DEFAULT_MIN_WORD_COUNT,
+) -> bool:
+    """Valida que el documento tenga longitud mínima (no menú/vacío) y esté en español."""
+    clean_text = _normalize_whitespace(text) if isinstance(text, str) else ""
+    if not clean_text or len(clean_text) < min_length:
+        return False
+
+    tokens = re.findall(r"[a-záéíóúüñ]+", clean_text.lower())
+    if len(tokens) < min_words:
+        return False
+
+    # Descartar posibles menús o listas de navegación con palabras muy cortas sin estructura
+    avg_token_len = sum(len(t) for t in tokens) / len(tokens)
+    if len(tokens) < 25 and avg_token_len < 3.4 and "." not in clean_text:
         return False
 
     soup = _make_soup(html)
@@ -298,10 +411,6 @@ def is_spanish_content(html: str, text: str, min_length: int = 50) -> bool:
         primary_lang = raw_lang.split("-")[0].split("_")[0]
         if primary_lang:
             return primary_lang == "es"
-
-    tokens = re.findall(r"[a-záéíóúüñ]+", text.lower())
-    if len(tokens) < 5:
-        return False
 
     spanish_hits = sum(1 for token in tokens if token in SPANISH_FUNCTION_WORDS)
     return spanish_hits >= 2 and (spanish_hits / len(tokens)) >= 0.08
