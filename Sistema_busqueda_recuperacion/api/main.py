@@ -8,7 +8,6 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
 import requests
 
-from api.mocks import mock_search, mock_suggest
 from api.schemas import (
     CorpusDocumentItem,
     CorpusStatusResponse,
@@ -20,13 +19,16 @@ from api.schemas import (
     SearchFacets,
     SearchMode,
     SearchResponse,
+    SearchResultItem,
     SuggestResponse,
 )
 from crawler.importers import DocumentImportError, import_bytes
 from crawler.indexer import SolrIndexer
 from crawler.pipeline import run_crawl_pipeline
+from search_engine.client import SolrSearchClient
 
 SOLR_URL = os.getenv("SOLR_URL", "http://solr:8983/solr/buscador_es")
+ALLOWED_FACET_FIELDS = {"domain_s", "category_s", "doc_type_s"}
 
 app = FastAPI(
     title="Sistema de Búsqueda y Recuperación en Español",
@@ -353,7 +355,13 @@ def health() -> dict:
     solr_ping_url = f"{SOLR_URL.rstrip('/')}/admin/ping"
     try:
         resp = requests.get(solr_ping_url, timeout=3)
-        solr_status = resp.json().get("status", "UNKNOWN") if resp.ok else f"HTTP {resp.status_code}"
+        if resp.ok:
+            try:
+                solr_status = resp.json().get("status", "UNKNOWN")
+            except ValueError:
+                solr_status = "INVALID_RESPONSE"
+        else:
+            solr_status = f"HTTP {resp.status_code}"
     except requests.RequestException as exc:
         solr_status = f"UNREACHABLE: {exc}"
 
@@ -362,6 +370,36 @@ def health() -> dict:
         "solr_url": SOLR_URL,
         "solr_status": solr_status,
     }
+
+
+def _normalize_fq_filters(fq_list: list[str] | None) -> list[str]:
+    """Valida filtros facetados campo:valor y escapa valores para Solr."""
+    if not fq_list:
+        return []
+    normalized: list[str] = []
+    for raw_filter in fq_list:
+        if ":" not in raw_filter:
+            raise ValueError(f"Filtro facetado inválido '{raw_filter}'. Usa formato campo:valor.")
+        field, value = raw_filter.split(":", 1)
+        field = field.strip()
+        value = value.strip()
+        if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+            value = value[1:-1]
+        if field not in ALLOWED_FACET_FIELDS or not value:
+            raise ValueError(
+                f"Campo o valor de faceta no permitido en '{raw_filter}'. "
+                f"Campos válidos: {', '.join(sorted(ALLOWED_FACET_FIELDS))}."
+            )
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        normalized.append(f'{field}:"{escaped}"')
+    return normalized
+
+
+def _dict_to_facet_items(facet_map: object) -> list[FacetItem]:
+    """Convierte el diccionario {valor: conteo} de SolrSearchClient a list[FacetItem]."""
+    if not isinstance(facet_map, dict):
+        return []
+    return [FacetItem(value=str(k), count=int(v)) for k, v in facet_map.items()]
 
 
 @app.get("/api/search", response_model=SearchResponse)
@@ -378,11 +416,71 @@ def search(
     rows: int = Query(default=10, ge=1, le=100, description="Cantidad de resultados por página."),
     start: int = Query(default=0, ge=0, description="Desplazamiento inicial para paginación."),
 ) -> SearchResponse:
-    """Ejecuta búsqueda en español con facetas, snippets y sugerencia ortográfica."""
+    """Ejecuta búsqueda real en Solr 10 con facetas, snippets y sugerencia ortográfica."""
+    clean_q = q.strip()
+    if not clean_q:
+        raise HTTPException(status_code=400, detail="El parámetro de búsqueda 'q' no puede estar vacío.")
+
     try:
-        return mock_search(q=q, mode=mode, fq=fq, rows=rows, start=start)
+        normalized_fq = _normalize_fq_filters(fq)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    solr_mode = "boolean" if mode == "boolean" else "edismax"
+    page = (start // rows) + 1
+    client = SolrSearchClient(base_url=SOLR_URL)
+
+    try:
+        raw_res = client.search(
+            query=clean_q,
+            mode=solr_mode,
+            filters=normalized_fq or None,
+            page=page,
+            page_size=rows,
+        )
+    except (ValueError,) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Error consultando el motor Solr: {exc}") from exc
+
+    if raw_res.get("error"):
+        err_msg = str(raw_res["error"])
+        status_code = 503 if "conectar" in err_msg.lower() else 502
+        raise HTTPException(status_code=status_code, detail=err_msg)
+
+    raw_facets = raw_res.get("facets", {})
+    facets = SearchFacets(
+        domain_s=_dict_to_facet_items(raw_facets.get("domain_s")),
+        category_s=_dict_to_facet_items(raw_facets.get("category_s")),
+        doc_type_s=_dict_to_facet_items(raw_facets.get("doc_type_s")),
+    )
+
+    results = [
+        SearchResultItem(
+            id=str(doc.get("id", "")),
+            title=str(doc.get("title", "")),
+            url=str(doc.get("url", "")),
+            domain_s=str(doc.get("domain_s", "")),
+            category_s=str(doc.get("category_s", "")),
+            doc_type_s=str(doc.get("doc_type_s", "")),
+            published_at_dt=str(doc.get("published_at_dt", "")),
+            score=max(0.0, float(doc.get("score") or 0.0)),
+            snippet=str(doc.get("snippet", "")),
+        )
+        for doc in raw_res.get("results", [])
+    ]
+
+    return SearchResponse(
+        query=clean_q,
+        mode=mode,
+        total=int(raw_res.get("total", 0)),
+        elapsed_ms=max(0, int(raw_res.get("query_time_ms", 0))),
+        results=results,
+        facets=facets,
+        did_you_mean=raw_res.get("did_you_mean"),
+    )
 
 
 @app.get("/api/suggest", response_model=SuggestResponse)
@@ -390,8 +488,19 @@ def suggest(
     prefix: str = Query(..., min_length=1, description="Prefijo o subcadena para autocompletado."),
     limit: int = Query(default=10, ge=1, le=20, description="Número máximo de sugerencias."),
 ) -> SuggestResponse:
-    """Retorna sugerencias de llenado para la barra de búsqueda."""
-    return mock_suggest(prefix=prefix, limit=limit)
+    """Retorna sugerencias reales desde Solr SuggestComponent (/suggest)."""
+    clean_prefix = prefix.strip()
+    if not clean_prefix:
+        raise HTTPException(status_code=400, detail="El parámetro 'prefix' no puede estar vacío.")
+
+    client = SolrSearchClient(base_url=SOLR_URL)
+    suggestions = client.autocomplete(prefix=clean_prefix, count=limit)
+    if not suggestions and not client.ping():
+        raise HTTPException(
+            status_code=503,
+            detail="El servicio Solr no está disponible para sugerencias.",
+        )
+    return SuggestResponse(prefix=clean_prefix, suggestions=suggestions)
 
 
 @app.post("/api/crawl", response_model=CrawlResponse)
@@ -406,6 +515,17 @@ def crawl(payload: CrawlRequest) -> CrawlResponse:
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ConnectionError as exc:
+        raise HTTPException(status_code=503, detail=f"No se pudo conectar con Solr: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Error ejecutando el rastreo: {exc}") from exc
+
+    if pipeline_result.documents_indexed == 0 and pipeline_result.errors:
+        detail = "; ".join(pipeline_result.errors)
+        lowered = detail.lower()
+        status_code = 503 if ("solr" in lowered and ("conectar" in lowered or "connection" in lowered)) else 502
+        raise HTTPException(status_code=status_code, detail=detail)
+
     return CrawlResponse(**pipeline_result.to_crawl_response_dict())
 
 
@@ -510,13 +630,18 @@ def get_corpus_status(
     select_url = f"{SOLR_URL.rstrip('/')}/select"
     try:
         resp = requests.get(select_url, params=params, timeout=10)
+    except (requests.ConnectionError, requests.Timeout) as exc:
+        raise HTTPException(status_code=503, detail=f"No se pudo conectar a Solr: {exc}") from exc
     except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"No se pudo conectar a Solr: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"Error consultando Solr: {exc}") from exc
 
     if resp.status_code >= 400:
         raise HTTPException(status_code=502, detail=f"Solr respondió HTTP {resp.status_code}")
 
-    payload = resp.json()
+    try:
+        payload = resp.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Respuesta JSON inválida desde Solr.") from exc
     solr_response = payload.get("response", {})
     raw_facets = payload.get("facet_counts", {}).get("facet_fields", {})
 
