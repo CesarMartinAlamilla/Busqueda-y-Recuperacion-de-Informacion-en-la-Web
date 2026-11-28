@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse
 import requests
 
-from api.mocks import mock_crawl, mock_search, mock_suggest
+from api.mocks import mock_search, mock_suggest
 from api.schemas import (
     CrawlRequest,
     CrawlResponse,
@@ -14,6 +14,7 @@ from api.schemas import (
     SearchResponse,
     SuggestResponse,
 )
+from crawler.pipeline import run_crawl_pipeline
 
 SOLR_URL = os.getenv("SOLR_URL", "http://solr:8983/solr/buscador_es")
 
@@ -101,5 +102,14 @@ def suggest(
 
 @app.post("/api/crawl", response_model=CrawlResponse)
 def crawl(payload: CrawlRequest) -> CrawlResponse:
-    """Inicia un rastreo HTML desde una URL semilla (contrato simulado en Día 2)."""
-    return mock_crawl(payload)
+    """Inicia un rastreo HTML desde una URL semilla e indexa los resultados en Solr."""
+    try:
+        pipeline_result = run_crawl_pipeline(
+            seed_urls=str(payload.seed_url),
+            max_pages=payload.max_pages,
+            max_depth=payload.max_depth,
+            solr_url=SOLR_URL,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return CrawlResponse(**pipeline_result.to_crawl_response_dict())

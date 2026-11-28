@@ -57,7 +57,13 @@ def compute_doc_id(url: str) -> str:
     """Genera un identificador determinista SHA-256 a partir de la URL normalizada."""
     clean_url = _normalize_url(url)
     parsed = urlparse(clean_url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme in {"http", "https"}:
+        if not parsed.netloc:
+            raise ValueError(f"URL inválida para generar ID: '{url}'.")
+    elif parsed.scheme == "file":
+        if not parsed.path or parsed.path == "/":
+            raise ValueError(f"URL de archivo inválida para generar ID: '{url}'.")
+    else:
         raise ValueError(f"URL inválida para generar ID: '{url}'.")
     return hashlib.sha256(clean_url.encode("utf-8")).hexdigest()
 

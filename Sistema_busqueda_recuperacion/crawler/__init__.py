@@ -6,6 +6,8 @@ from crawler.spider import CrawlResult, WebSpider, crawl_site
 
 __all__ = [
     "CrawlResult",
+    "DocumentImportError",
+    "ImportResult",
     "IndexResult",
     "PipelineResult",
     "SolrIndexer",
@@ -13,6 +15,11 @@ __all__ = [
     "compute_doc_id",
     "crawl_site",
     "extract_links",
+    "import_directory",
+    "import_document",
+    "import_docx",
+    "import_files",
+    "import_pdf",
     "index_documents",
     "is_spanish_content",
     "parse_html",
@@ -20,11 +27,25 @@ __all__ = [
     "run_crawl_pipeline",
 ]
 
+_IMPORTER_EXPORTS = {
+    "DocumentImportError",
+    "ImportResult",
+    "import_directory",
+    "import_document",
+    "import_docx",
+    "import_files",
+    "import_pdf",
+}
+
 
 def __getattr__(name: str):
-    """Carga diferida de pipeline para evitar RuntimeWarning al ejecutar `python -m crawler.pipeline`."""
+    """Carga diferida de pipeline e importers para evitar RuntimeWarning con `python -m`."""
     if name in {"PipelineResult", "run_crawl_pipeline"}:
         from crawler import pipeline
 
         return getattr(pipeline, name)
+    if name in _IMPORTER_EXPORTS:
+        from crawler import importers
+
+        return getattr(importers, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
