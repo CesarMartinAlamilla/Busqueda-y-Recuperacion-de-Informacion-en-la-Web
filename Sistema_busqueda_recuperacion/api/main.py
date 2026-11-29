@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 import requests
 
 from api.schemas import (
@@ -27,6 +27,7 @@ from crawler.importers import DocumentImportError, import_bytes
 from crawler.indexer import SolrIndexer
 from crawler.pipeline import run_crawl_pipeline
 from search_engine.client import SolrSearchClient
+from search_engine.xml_exporter import export_to_xml_bytes
 
 SOLR_URL = os.getenv("SOLR_URL", "http://solr:8983/solr/buscador_es")
 ALLOWED_FACET_FIELDS = {"domain_s", "category_s", "doc_type_s"}
@@ -101,21 +102,14 @@ def _dict_to_facet_items(facet_map: object) -> list[FacetItem]:
     return [FacetItem(value=str(k), count=int(v)) for k, v in facet_map.items()]
 
 
-@app.get("/api/search", response_model=SearchResponse)
-def search(
-    q: str = Query(..., min_length=1, description="Consulta de búsqueda en español."),
-    mode: SearchMode = Query(
-        default="weighted",
-        description="Modo de búsqueda: weighted (relevancia ponderada) o boolean.",
-    ),
-    fq: list[str] | None = Query(
-        default=None,
-        description="Filtros facetados en formato campo:valor (ej. domain_s:ciencia.gob.mx).",
-    ),
-    rows: int = Query(default=10, ge=1, le=100, description="Cantidad de resultados por página."),
-    start: int = Query(default=0, ge=0, description="Desplazamiento inicial para paginación."),
-) -> SearchResponse:
-    """Ejecuta búsqueda real en Solr 10 con facetas, snippets y sugerencia ortográfica."""
+def _execute_solr_search(
+    q: str,
+    mode: SearchMode,
+    fq: list[str] | None,
+    rows: int,
+    start: int,
+) -> tuple[str, dict]:
+    """Valida parámetros de consulta y ejecuta búsqueda en SolrSearchClient."""
     clean_q = q.strip()
     if not clean_q:
         raise HTTPException(status_code=400, detail="El parámetro de búsqueda 'q' no puede estar vacío.")
@@ -137,7 +131,7 @@ def search(
             page=page,
             page_size=rows,
         )
-    except (ValueError,) as exc:
+    except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ConnectionError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -148,6 +142,26 @@ def search(
         err_msg = str(raw_res["error"])
         status_code = 503 if "conectar" in err_msg.lower() else 502
         raise HTTPException(status_code=status_code, detail=err_msg)
+
+    return clean_q, raw_res
+
+
+@app.get("/api/search", response_model=SearchResponse)
+def search(
+    q: str = Query(..., min_length=1, description="Consulta de búsqueda en español."),
+    mode: SearchMode = Query(
+        default="weighted",
+        description="Modo de búsqueda: weighted (relevancia ponderada) o boolean.",
+    ),
+    fq: list[str] | None = Query(
+        default=None,
+        description="Filtros facetados en formato campo:valor (ej. domain_s:ciencia.gob.mx).",
+    ),
+    rows: int = Query(default=10, ge=1, le=100, description="Cantidad de resultados por página."),
+    start: int = Query(default=0, ge=0, description="Desplazamiento inicial para paginación."),
+) -> SearchResponse:
+    """Ejecuta búsqueda real en Solr 10 con facetas, snippets y sugerencia ortográfica."""
+    clean_q, raw_res = _execute_solr_search(q=q, mode=mode, fq=fq, rows=rows, start=start)
 
     raw_facets = raw_res.get("facets", {})
     facets = SearchFacets(
@@ -180,6 +194,30 @@ def search(
         facets=facets,
         did_you_mean=raw_res.get("did_you_mean"),
     )
+
+
+@app.get("/api/search/xml")
+def search_xml(
+    q: str = Query(..., min_length=1, description="Consulta de búsqueda en español."),
+    mode: SearchMode = Query(
+        default="weighted",
+        description="Modo de búsqueda: weighted (relevancia ponderada) o boolean.",
+    ),
+    fq: list[str] | None = Query(
+        default=None,
+        description="Filtros facetados en formato campo:valor.",
+    ),
+    rows: int = Query(default=10, ge=1, le=100, description="Cantidad de resultados por página."),
+    start: int = Query(default=0, ge=0, description="Desplazamiento inicial para paginación."),
+    download: bool = Query(default=False, description="Si es true, fuerza descarga como archivo XML."),
+) -> Response:
+    """Exporta la respuesta de búsqueda en formato XML UTF-8 bien formado."""
+    _clean_q, raw_res = _execute_solr_search(q=q, mode=mode, fq=fq, rows=rows, start=start)
+    xml_bytes = export_to_xml_bytes(raw_res, pretty=True)
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = 'attachment; filename="resultados_busqueda.xml"'
+    return Response(content=xml_bytes, media_type="application/xml; charset=utf-8", headers=headers)
 
 
 @app.get("/api/suggest", response_model=SuggestResponse)

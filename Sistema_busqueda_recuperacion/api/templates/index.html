@@ -443,6 +443,206 @@
       gap: 0.5rem;
     }
 
+    .icon-action-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .icon-action-btn {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      display: inline-grid;
+      place-items: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .icon-tooltip {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%) translateY(-4px);
+      z-index: 45;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--radius-xs);
+      background: var(--surface-card);
+      border: var(--card-border);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+    }
+
+    .icon-action-wrap:hover .icon-tooltip,
+    .icon-action-wrap:focus-within .icon-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .xml-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .xml-link {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-xs);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .xml-link:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Diálogos modales para Importar PDF/DOCX y Rastrear web */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
+      border: var(--card-border);
+      padding: 1.35rem;
+      display: grid;
+      gap: 1rem;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 750;
+      color: var(--text);
+    }
+
+    .modal-close {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .modal-form {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .modal-field {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .modal-field label {
+      font-size: 0.84rem;
+      font-weight: 650;
+      color: var(--text-secondary);
+    }
+
+    .modal-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .modal-feedback {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      display: none;
+      word-break: break-word;
+    }
+
+    .modal-feedback.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+    }
+
+    .modal-feedback.err {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+    }
+
+    .modal-feedback.loading {
+      display: block;
+      background: var(--primary-soft);
+      color: var(--text);
+      border: var(--card-border);
+    }
+
     .info-btn {
       min-width: 44px;
       min-height: 44px;
@@ -823,31 +1023,38 @@
 
     .results-list {
       display: grid;
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
     .result-card {
       background: var(--surface-card);
       border-radius: var(--radius-md);
       border: var(--card-border);
-      padding: 1.15rem 1.25rem;
+      padding: 0.85rem 1.05rem;
       display: grid;
-      gap: 0.5rem;
+      gap: 0.25rem;
     }
 
     .result-top {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
       gap: 0.6rem;
+    }
+
+    .result-source {
+      font-size: 0.8rem;
+      color: var(--url-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
 
     .result-title {
       margin: 0;
-      font-size: 1.08rem;
-      line-height: 1.35;
-      flex: 1 1 260px;
+      font-size: 1.05rem;
+      line-height: 1.32;
     }
 
     .result-title a {
@@ -862,20 +1069,14 @@
 
     .score-pill {
       flex-shrink: 0;
-      padding: 0.24rem 0.65rem;
+      padding: 0.14rem 0.5rem;
       border-radius: var(--radius-xs);
       background: var(--surface);
       border: var(--card-border);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      color: var(--text-secondary);
+      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-    }
-
-    .result-url {
-      font-size: 0.82rem;
-      color: var(--url-text);
-      word-break: break-all;
     }
 
     .result-meta {
@@ -911,9 +1112,14 @@
     }
 
     .result-snippet {
-      margin: 0.2rem 0 0;
-      font-size: 0.94rem;
+      margin: 0.1rem 0 0;
+      font-size: 0.88rem;
+      line-height: 1.42;
       color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     .result-snippet mark {
@@ -1026,11 +1232,14 @@
           <span class="status-dot" aria-hidden="true"></span>
           <span id="healthText">Verificando Solr...</span>
         </div>
+        <button id="crawlOpenBtn" type="button" class="nav-link">
+          Rastrear web
+        </button>
         <button id="themeToggleBtn" type="button" class="nav-link theme-toggle" aria-pressed="false" aria-label="Activar luz nocturna">
           <span aria-hidden="true">☾</span>
           <span id="themeToggleText">Luz nocturna</span>
         </button>
-        <a class="nav-link" href="/docs">API /docs</a>
+        <!-- <a class="nav-link" href="/docs">API /docs</a> -->
       </div>
     </div>
   </header>
@@ -1039,7 +1248,7 @@
     <section class="search-panel" aria-label="Panel de búsqueda">
       <div class="home-hero">
         <p class="home-hero-title">Buscador Web</p>
-        <p class="home-hero-sub">Búsqueda en español sobre Apache Solr 10</p>
+        <!--<p class="home-hero-sub">Búsqueda en español sobre Apache Solr 10</p> -->
       </div>
 
       <form id="searchForm" class="search-form" autocomplete="off">
@@ -1072,6 +1281,22 @@
           </button>
         </div>
         <div class="search-actions-right">
+          <div class="icon-action-wrap">
+            <button
+              id="importOpenBtn"
+              type="button"
+              class="icon-action-btn"
+              aria-label="Importar PDF o DOCX"
+              aria-describedby="importTooltip"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4" />
+                <path d="M7 9l5-5 5 5" />
+                <path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" />
+              </svg>
+            </button>
+            <span id="importTooltip" class="icon-tooltip" role="tooltip">Importar</span>
+          </div>
           <button
             id="refineToggleBtn"
             type="button"
@@ -1141,6 +1366,60 @@
       </section>
     </div>
   </main>
+
+  <!-- Modal Importar PDF/DOCX -->
+  <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="importModalTitle" class="modal-title">Importar documento PDF o DOCX</h2>
+        <button id="importCloseBtn" type="button" class="modal-close" aria-label="Cerrar diálogo de importación">×</button>
+      </div>
+      <form id="importForm" class="modal-form">
+        <div class="modal-field">
+          <label for="importFile">Archivo (.pdf o .docx en español)</label>
+          <input id="importFile" type="file" accept=".pdf,.docx" required />
+        </div>
+        <div class="modal-field">
+          <label for="importCategory">Categoría</label>
+          <input id="importCategory" type="text" value="Académico" required />
+        </div>
+        <div class="modal-field">
+          <label for="importTitle">Título opcional</label>
+          <input id="importTitle" type="text" placeholder="Se extrae del documento si se omite" />
+        </div>
+        <button id="importSubmitBtn" type="submit" class="search-submit">Subir e indexar en Solr</button>
+      </form>
+      <div id="importFeedback" class="modal-feedback" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Modal Rastrear Web -->
+  <div id="crawlModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="crawlModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="crawlModalTitle" class="modal-title">Rastrear sitio web en español</h2>
+        <button id="crawlCloseBtn" type="button" class="modal-close" aria-label="Cerrar diálogo de rastreo">×</button>
+      </div>
+      <form id="crawlForm" class="modal-form">
+        <div class="modal-field">
+          <label for="crawlSeedUrl">URL semilla en español</label>
+          <input id="crawlSeedUrl" type="url" value="https://es.wikipedia.org/wiki/Inteligencia_artificial" required />
+        </div>
+        <div class="modal-grid-2">
+          <div class="modal-field">
+            <label for="crawlMaxPages">Máx. páginas</label>
+            <input id="crawlMaxPages" type="number" min="1" max="50" value="5" required />
+          </div>
+          <div class="modal-field">
+            <label for="crawlMaxDepth">Profundidad BFS</label>
+            <input id="crawlMaxDepth" type="number" min="0" max="3" value="1" required />
+          </div>
+        </div>
+        <button id="crawlSubmitBtn" type="submit" class="search-submit">Iniciar rastreo hacia Solr</button>
+      </form>
+      <div id="crawlFeedback" class="modal-feedback" aria-live="polite"></div>
+    </div>
+  </div>
 
   <script>
     const PAGE_SIZE = 10;
@@ -1256,7 +1535,8 @@
     }
 
     function renderSafeSnippet(rawSnippet) {
-      const escaped = escapeHtml(rawSnippet);
+      const firstPart = String(rawSnippet ?? "").split(" ... ")[0];
+      const escaped = escapeHtml(firstPart);
       return escaped
         .replace(/&lt;mark&gt;/gi, "<mark>")
         .replace(/&lt;\/mark&gt;/gi, "</mark>");
@@ -1280,7 +1560,7 @@
         day: "numeric",
       });
     }
-
+    
     async function checkHealth() {
       const pill = document.getElementById("healthPill");
       const text = document.getElementById("healthText");
@@ -1289,13 +1569,13 @@
         const data = await res.json();
         const isOk = res.ok && data.solr_status === "OK";
         pill.className = `status-pill ${isOk ? "ok" : "err"}`;
-        text.textContent = isOk ? "Solr conectado (OK)" : `Solr: ${data.solr_status || "Error"}`;
+        text.textContent = isOk ? "Solr" : `Solr: ${data.solr_status || "Error"}`;
       } catch (_err) {
         pill.className = "status-pill err";
         text.textContent = "API sin conexión";
       }
     }
-
+    
     function setMode(nextMode) {
       state.mode = nextMode;
       document.querySelectorAll(".mode-btn").forEach((btn) => {
@@ -1446,11 +1726,32 @@
       }).join("");
     }
 
+    function buildSearchParams(extra = {}) {
+      const params = new URLSearchParams({
+        q: state.query,
+        mode: state.mode,
+        rows: String(PAGE_SIZE),
+        start: String(state.start),
+      });
+      for (const fq of state.filters) {
+        params.append("fq", fq);
+      }
+      for (const [k, v] of Object.entries(extra)) {
+        params.set(k, String(v));
+      }
+      return params;
+    }
+
     function renderResults(data) {
       const modeLabel = data.mode === "boolean" ? "Booleano" : "Relevancia ponderada";
+      const xmlViewUrl = `/api/search/xml?${buildSearchParams().toString()}`;
+      const xmlDownloadUrl = `/api/search/xml?${buildSearchParams({ download: "true" }).toString()}`;
       resultsBar.innerHTML = `
-        <span><strong>${data.total}</strong> resultado(s) para <strong>"${escapeHtml(data.query)}"</strong> en <strong>${data.elapsed_ms} ms</strong></span>
-        <span>Modo: <strong>${modeLabel}</strong></span>
+        <span><strong>${data.total}</strong> resultado(s) para <strong>"${escapeHtml(data.query)}"</strong> en <strong>${data.elapsed_ms} ms</strong> · Modo: <strong>${modeLabel}</strong></span>
+        <div class="xml-actions">
+          <a class="xml-link" href="${xmlViewUrl}" target="_blank" rel="noopener noreferrer">Ver XML</a>
+          <a class="xml-link" href="${xmlDownloadUrl}" download="resultados_busqueda.xml">Descargar XML</a>
+        </div>
       `;
 
       if (data.did_you_mean) {
@@ -1483,22 +1784,16 @@
 
       resultsContainer.innerHTML = data.results.map((item) => {
         const docType = String(item.doc_type_s || "html").toLowerCase();
-        const typeClass = ["pdf", "docx", "html"].includes(docType) ? `doc-${docType}` : "";
+        const sourceLabel = `${item.domain_s || item.url} · ${docType.toUpperCase()} · ${item.category_s || "general"}`;
         return `
           <article class="result-card">
             <div class="result-top">
-              <h3 class="result-title">
-                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a>
-              </h3>
+              <div class="result-source" title="${escapeHtml(item.url)}">${escapeHtml(sourceLabel)}</div>
               <span class="score-pill">Score: ${Number(item.score || 0).toFixed(4)}</span>
             </div>
-            <div class="result-url">${escapeHtml(item.url)}</div>
-            <div class="result-meta">
-              <span class="meta-tag ${typeClass}">${escapeHtml(docType.toUpperCase())}</span>
-              <span class="meta-tag">${escapeHtml(item.category_s || "general")}</span>
-              <span>Dominio: <strong>${escapeHtml(item.domain_s || "-")}</strong></span>
-              <span>Publicado: ${escapeHtml(formatDate(item.published_at_dt))}</span>
-            </div>
+            <h3 class="result-title">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a>
+            </h3>
             <p class="result-snippet">${renderSafeSnippet(item.snippet || "")}</p>
           </article>
         `;
@@ -1589,7 +1884,11 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && modeInfoWrap.classList.contains("open")) {
+      if (e.key === "Escape" && !importModal.hidden) {
+        closeModal(importModal, importOpenBtn);
+      } else if (e.key === "Escape" && !crawlModal.hidden) {
+        closeModal(crawlModal, crawlOpenBtn);
+      } else if (e.key === "Escape" && modeInfoWrap.classList.contains("open")) {
         modeInfoWrap.classList.remove("open");
         modeInfoBtn.setAttribute("aria-expanded", "false");
         modeInfoBtn.focus();
@@ -1738,6 +2037,140 @@
       if (state.start + PAGE_SIZE >= state.total) return;
       state.start += PAGE_SIZE;
       runSearch();
+    });
+
+    const importOpenBtn = document.getElementById("importOpenBtn");
+    const importModal = document.getElementById("importModal");
+    const importCloseBtn = document.getElementById("importCloseBtn");
+    const importForm = document.getElementById("importForm");
+    const importSubmitBtn = document.getElementById("importSubmitBtn");
+    const importFeedback = document.getElementById("importFeedback");
+
+    const crawlOpenBtn = document.getElementById("crawlOpenBtn");
+    const crawlModal = document.getElementById("crawlModal");
+    const crawlCloseBtn = document.getElementById("crawlCloseBtn");
+    const crawlForm = document.getElementById("crawlForm");
+    const crawlSubmitBtn = document.getElementById("crawlSubmitBtn");
+    const crawlFeedback = document.getElementById("crawlFeedback");
+
+    function openModal(modalEl, focusEl) {
+      modalEl.hidden = false;
+      if (focusEl) focusEl.focus();
+    }
+
+    function closeModal(modalEl, returnFocusEl) {
+      modalEl.hidden = true;
+      if (returnFocusEl) returnFocusEl.focus();
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    importOpenBtn.addEventListener("click", () => {
+      importFeedback.className = "modal-feedback";
+      importFeedback.textContent = "";
+      openModal(importModal, document.getElementById("importFile"));
+    });
+    importCloseBtn.addEventListener("click", () => closeModal(importModal, importOpenBtn));
+    importModal.addEventListener("click", (e) => {
+      if (e.target === importModal) closeModal(importModal, importOpenBtn);
+    });
+
+    crawlOpenBtn.addEventListener("click", () => {
+      crawlFeedback.className = "modal-feedback";
+      crawlFeedback.textContent = "";
+      openModal(crawlModal, document.getElementById("crawlSeedUrl"));
+    });
+    crawlCloseBtn.addEventListener("click", () => closeModal(crawlModal, crawlOpenBtn));
+    crawlModal.addEventListener("click", (e) => {
+      if (e.target === crawlModal) closeModal(crawlModal, crawlOpenBtn);
+    });
+
+    importForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("importFile");
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      importSubmitBtn.disabled = true;
+      importFeedback.className = "modal-feedback loading";
+      importFeedback.textContent = "Extrayendo texto e indexando en Apache Solr...";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const payload = {
+          filename: file.name,
+          content_base64: arrayBufferToBase64(buffer),
+          category: document.getElementById("importCategory").value.trim() || "general",
+          title: document.getElementById("importTitle").value.trim() || null,
+        };
+        const res = await fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          importFeedback.className = "modal-feedback err";
+          importFeedback.textContent = data.detail || "No se pudo importar el documento.";
+        } else {
+          importFeedback.className = "modal-feedback ok";
+          importFeedback.innerHTML = `
+            <strong>Documento indexado:</strong> ${escapeHtml(data.title)} (${escapeHtml(data.doc_type_s.toUpperCase())})<br/>
+            Total en corpus: <strong>${data.solr_total_count}</strong><br/>
+            Extracto: ${escapeHtml(data.content_preview)}
+          `;
+          importForm.reset();
+          document.getElementById("importCategory").value = "Académico";
+          if (state.query) runSearch();
+        }
+      } catch (_err) {
+        importFeedback.className = "modal-feedback err";
+        importFeedback.textContent = "Error de conexión al enviar el archivo a /api/import.";
+      } finally {
+        importSubmitBtn.disabled = false;
+      }
+    });
+
+    crawlForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      crawlSubmitBtn.disabled = true;
+      crawlFeedback.className = "modal-feedback loading";
+      crawlFeedback.textContent = "Rastreando páginas HTML e indexando lotes en Solr...";
+
+      try {
+        const payload = {
+          seed_url: document.getElementById("crawlSeedUrl").value.trim(),
+          max_pages: Number(document.getElementById("crawlMaxPages").value) || 5,
+          max_depth: Number(document.getElementById("crawlMaxDepth").value) || 1,
+        };
+        const res = await fetch("/api/crawl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          crawlFeedback.className = "modal-feedback err";
+          crawlFeedback.textContent = data.detail || "No se pudo completar el rastreo.";
+        } else {
+          crawlFeedback.className = "modal-feedback ok";
+          crawlFeedback.textContent = data.message;
+          if (state.query) runSearch();
+        }
+      } catch (_err) {
+        crawlFeedback.className = "modal-feedback err";
+        crawlFeedback.textContent = "Error de conexión al ejecutar /api/crawl.";
+      } finally {
+        crawlSubmitBtn.disabled = false;
+      }
     });
 
     initTheme();
