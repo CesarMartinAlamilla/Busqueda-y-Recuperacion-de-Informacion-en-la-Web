@@ -108,6 +108,7 @@ def _execute_solr_search(
     fq: list[str] | None,
     rows: int,
     start: int,
+    ids: list[str] | None = None,
 ) -> tuple[str, dict]:
     """Valida parámetros de consulta y ejecuta búsqueda en SolrSearchClient."""
     clean_q = q.strip()
@@ -119,8 +120,24 @@ def _execute_solr_search(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    solr_mode = "boolean" if mode == "boolean" else "edismax"
+    effective_rows = rows
     page = (start // rows) + 1
+    if ids is not None:
+        clean_ids = [doc_id.strip() for doc_id in ids if doc_id and doc_id.strip()]
+        if not clean_ids:
+            raise HTTPException(
+                status_code=400,
+                detail="Debes seleccionar al menos un documento para exportar en XML.",
+            )
+        escaped_ids = []
+        for doc_id in clean_ids:
+            escaped = doc_id.replace("\\", "\\\\").replace('"', '\\"')
+            escaped_ids.append(f'"{escaped}"')
+        normalized_fq.append(f"id:({' OR '.join(escaped_ids)})")
+        page = 1
+        effective_rows = max(rows, len(clean_ids))
+
+    solr_mode = "boolean" if mode == "boolean" else "edismax"
     client = SolrSearchClient(base_url=SOLR_URL)
 
     try:
@@ -129,7 +146,7 @@ def _execute_solr_search(
             mode=solr_mode,
             filters=normalized_fq or None,
             page=page,
-            page_size=rows,
+            page_size=effective_rows,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -209,10 +226,11 @@ def search_xml(
     ),
     rows: int = Query(default=10, ge=1, le=100, description="Cantidad de resultados por página."),
     start: int = Query(default=0, ge=0, description="Desplazamiento inicial para paginación."),
+    ids: list[str] | None = Query(default=None, description="IDs seleccionados para exportar en XML."),
     download: bool = Query(default=False, description="Si es true, fuerza descarga como archivo XML."),
 ) -> Response:
     """Exporta la respuesta de búsqueda en formato XML UTF-8 bien formado."""
-    _clean_q, raw_res = _execute_solr_search(q=q, mode=mode, fq=fq, rows=rows, start=start)
+    _clean_q, raw_res = _execute_solr_search(q=q, mode=mode, fq=fq, rows=rows, start=start, ids=ids)
     xml_bytes = export_to_xml_bytes(raw_res, pretty=True)
     headers = {}
     if download:

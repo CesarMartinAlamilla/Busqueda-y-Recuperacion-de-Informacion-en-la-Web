@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buscador Web en Español</title>
+  <title>Huss Huss</title>
   <style>
     /*
       Decisiones de diseño (R-31):
@@ -469,6 +469,15 @@
       transform: translateY(-1px);
     }
 
+    #themeSunIcon,
+    html[data-theme="dark"] #themeMoonIcon {
+      display: none;
+    }
+
+    html[data-theme="dark"] #themeSunIcon {
+      display: block;
+    }
+
     .icon-tooltip {
       position: absolute;
       left: 50%;
@@ -504,7 +513,8 @@
       gap: 0.45rem;
     }
 
-    .xml-link {
+    .xml-link,
+    .xml-btn {
       min-height: 44px;
       display: inline-flex;
       align-items: center;
@@ -519,8 +529,69 @@
       font-weight: 650;
     }
 
-    .xml-link:hover {
+    .xml-link:hover,
+    .xml-btn:hover:not(:disabled) {
       background: var(--primary-soft);
+    }
+
+    .xml-btn.primary {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .xml-btn.primary:hover:not(:disabled) {
+      background: #1e40af;
+    }
+
+    .xml-selection-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.65rem 0.95rem;
+      border-radius: var(--radius-md);
+      background: var(--primary-soft);
+      border: 1px solid rgba(29, 78, 216, 0.25);
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .xml-selection-bar[hidden] {
+      display: none;
+    }
+
+    .result-card.has-select {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      column-gap: 0.75rem;
+    }
+
+    .result-check-wrap {
+      min-width: 44px;
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+    }
+
+    .result-check-wrap:hover {
+      background: var(--primary-soft);
+    }
+
+    .result-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: #1d4ed8;
+      cursor: pointer;
+    }
+
+    .result-body {
+      min-width: 0;
+      display: grid;
+      gap: 0.25rem;
     }
 
     /* Diálogos modales para Importar PDF/DOCX y Rastrear web */
@@ -1223,7 +1294,7 @@
       <button id="brandResetBtn" type="button" class="brand-reset" aria-label="Volver al inicio y reiniciar búsqueda">
         <span class="brand-mark" aria-hidden="true">BR</span>
         <span>
-          <h1 class="brand-title">Buscador Web</h1>
+          <h1 class="brand-title">Huss Huss</h1>
           <!--<p class="brand-sub">Apache Solr 10</p> --> 
         </span>
       </button>
@@ -1235,10 +1306,32 @@
         <button id="crawlOpenBtn" type="button" class="nav-link">
           Rastrear web
         </button>
-        <button id="themeToggleBtn" type="button" class="nav-link theme-toggle" aria-pressed="false" aria-label="Activar luz nocturna">
-          <span aria-hidden="true">☾</span>
-          <span id="themeToggleText">Luz nocturna</span>
-        </button>
+        <div class="icon-action-wrap">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="icon-action-btn"
+            aria-pressed="false"
+            aria-label="Activar modo oscuro"
+            aria-describedby="themeTooltip"
+          >
+            <svg id="themeMoonIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <svg id="themeSunIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+          </button>
+          <span id="themeTooltip" class="icon-tooltip" role="tooltip">Modo oscuro</span>
+        </div>
         <!-- <a class="nav-link" href="/docs">API /docs</a> -->
       </div>
     </div>
@@ -1247,7 +1340,7 @@
   <main id="mainPage" class="page is-home">
     <section class="search-panel" aria-label="Panel de búsqueda">
       <div class="home-hero">
-        <p class="home-hero-title">Buscador Web</p>
+        <p class="home-hero-title">Huss Huss</p>
         <!--<p class="home-hero-sub">Búsqueda en español sobre Apache Solr 10</p> -->
       </div>
 
@@ -1336,17 +1429,17 @@
 
       <section id="refinePanel" class="refine-drawer" aria-label="Refinar búsqueda por facetas" hidden>
         <div class="facet-column">
-          <h2 class="facet-group-title">Dominio (domain_s)</h2>
+          <h2 class="facet-group-title">Dominio</h2>
           <ul id="facetDomain" class="facet-list"></ul>
         </div>
 
         <div class="facet-column">
-          <h2 class="facet-group-title">Categoría (category_s)</h2>
+          <h2 class="facet-group-title">Categoría</h2>
           <ul id="facetCategory" class="facet-list"></ul>
         </div>
 
         <div class="facet-column">
-          <h2 class="facet-group-title">Tipo de documento (doc_type_s)</h2>
+          <h2 class="facet-group-title">Tipo de documento</h2>
           <ul id="facetDocType" class="facet-list"></ul>
         </div>
       </section>
@@ -1356,6 +1449,7 @@
       <section class="results-col" aria-label="Resultados">
         <h2 class="sr-only">Resultados de la búsqueda</h2>
         <div id="resultsBar" class="results-bar" aria-live="polite"></div>
+        <div id="xmlSelectionBar" class="xml-selection-bar" hidden></div>
         <div id="resultsContainer" class="results-list"></div>
 
         <nav id="pagination" class="pagination" aria-label="Paginación de resultados">
@@ -1433,6 +1527,9 @@
       activeSuggestionIdx: -1,
       suggestAbort: null,
       searchAbort: null,
+      xmlSelectMode: false,
+      selectedIds: new Set(),
+      lastData: null,
     };
 
     const mainPage = document.getElementById("mainPage");
@@ -1440,7 +1537,7 @@
     const clearInputBtn = document.getElementById("clearInputBtn");
     const brandResetBtn = document.getElementById("brandResetBtn");
     const themeToggleBtn = document.getElementById("themeToggleBtn");
-    const themeToggleText = document.getElementById("themeToggleText");
+    const themeTooltip = document.getElementById("themeTooltip");
     const searchForm = document.getElementById("searchForm");
     const submitBtn = document.getElementById("submitBtn");
     const suggestList = document.getElementById("suggestList");
@@ -1454,6 +1551,7 @@
     const didYouMeanBtn = document.getElementById("didYouMeanBtn");
     const activeChips = document.getElementById("activeChips");
     const resultsBar = document.getElementById("resultsBar");
+    const xmlSelectionBar = document.getElementById("xmlSelectionBar");
     const resultsContainer = document.getElementById("resultsContainer");
     const pagination = document.getElementById("pagination");
     const prevPageBtn = document.getElementById("prevPageBtn");
@@ -1480,8 +1578,8 @@
         document.documentElement.removeAttribute("data-theme");
       }
       themeToggleBtn.setAttribute("aria-pressed", String(isDark));
-      themeToggleBtn.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Activar luz nocturna");
-      themeToggleText.textContent = isDark ? "Modo claro" : "Luz nocturna";
+      themeToggleBtn.setAttribute("aria-label", isDark ? "Activar modo claro" : "Activar modo oscuro");
+      themeTooltip.textContent = isDark ? "Modo claro" : "Modo oscuro";
     }
 
     function initTheme() {
@@ -1507,6 +1605,9 @@
       state.start = 0;
       state.total = 0;
       state.filters.clear();
+      state.xmlSelectMode = false;
+      state.selectedIds.clear();
+      state.lastData = null;
       queryInput.value = "";
       toggleClearButton();
       closeSuggestions();
@@ -1520,6 +1621,8 @@
       renderFacetGroup("facetCategory", "category_s", []);
       renderFacetGroup("facetDocType", "doc_type_s", []);
       resultsBar.innerHTML = "";
+      xmlSelectionBar.hidden = true;
+      xmlSelectionBar.innerHTML = "";
       resultsContainer.innerHTML = "";
       mainPage.classList.add("is-home");
       submitBtn.disabled = false;
@@ -1742,15 +1845,41 @@
       return params;
     }
 
+    function renderXmlSelectionBar() {
+      const results = (state.lastData && state.lastData.results) || [];
+      if (!state.xmlSelectMode || results.length === 0) {
+        xmlSelectionBar.hidden = true;
+        xmlSelectionBar.innerHTML = "";
+        return;
+      }
+      const visibleIds = results.map((r) => r.id);
+      const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => state.selectedIds.has(id));
+      const count = state.selectedIds.size;
+      xmlSelectionBar.hidden = false;
+      xmlSelectionBar.innerHTML = `
+        <span>Selecciona los artículos que deseas incluir en el XML (<strong>${count}</strong> seleccionado(s))</span>
+        <div class="xml-actions">
+          <button id="toggleSelectAllBtn" type="button" class="xml-btn">
+            ${allVisibleSelected ? "Desmarcar todos" : "Seleccionar todos"}
+          </button>
+          <button id="confirmXmlDownloadBtn" type="button" class="xml-btn primary" ${count === 0 ? "disabled" : ""}>
+            Descargar seleccionados (${count})
+          </button>
+          <button id="cancelXmlSelectBtn" type="button" class="xml-btn">Cancelar</button>
+        </div>
+      `;
+    }
+
     function renderResults(data) {
+      state.lastData = data;
       const modeLabel = data.mode === "boolean" ? "Booleano" : "Relevancia ponderada";
       const xmlViewUrl = `/api/search/xml?${buildSearchParams().toString()}`;
-      const xmlDownloadUrl = `/api/search/xml?${buildSearchParams({ download: "true" }).toString()}`;
+      const hasResults = Boolean(data.results && data.results.length > 0);
       resultsBar.innerHTML = `
         <span><strong>${data.total}</strong> resultado(s) para <strong>"${escapeHtml(data.query)}"</strong> en <strong>${data.elapsed_ms} ms</strong> · Modo: <strong>${modeLabel}</strong></span>
         <div class="xml-actions">
           <a class="xml-link" href="${xmlViewUrl}" target="_blank" rel="noopener noreferrer">Ver XML</a>
-          <a class="xml-link" href="${xmlDownloadUrl}" download="resultados_busqueda.xml">Descargar XML</a>
+          ${hasResults ? '<button id="enterXmlSelectBtn" type="button" class="xml-btn">Descargar XML</button>' : ""}
         </div>
       `;
 
@@ -1767,7 +1896,9 @@
       renderFacetGroup("facetDocType", "doc_type_s", facets.doc_type_s);
       renderActiveChips();
 
-      if (!data.results || data.results.length === 0) {
+      if (!hasResults) {
+        state.xmlSelectMode = false;
+        renderXmlSelectionBar();
         pagination.classList.remove("visible");
         const clearHint = state.filters.size > 0
           ? `<button type="button" class="chip-clear" id="emptyClearFiltersBtn">Quitar filtros activos</button>`
@@ -1782,19 +1913,32 @@
         return;
       }
 
+      renderXmlSelectionBar();
+
       resultsContainer.innerHTML = data.results.map((item) => {
         const docType = String(item.doc_type_s || "html").toLowerCase();
         const sourceLabel = `${item.domain_s || item.url} · ${docType.toUpperCase()} · ${item.category_s || "general"}`;
+        const checked = state.selectedIds.has(item.id) ? "checked" : "";
+        const checkboxHtml = state.xmlSelectMode
+          ? `
+            <label class="result-check-wrap" aria-label="Seleccionar ${escapeHtml(item.title || item.url)}">
+              <input type="checkbox" class="result-checkbox" data-doc-id="${escapeHtml(item.id)}" ${checked} />
+            </label>
+          `
+          : "";
         return `
-          <article class="result-card">
-            <div class="result-top">
-              <div class="result-source" title="${escapeHtml(item.url)}">${escapeHtml(sourceLabel)}</div>
-              <span class="score-pill">Score: ${Number(item.score || 0).toFixed(4)}</span>
+          <article class="result-card ${state.xmlSelectMode ? "has-select" : ""}">
+            ${checkboxHtml}
+            <div class="result-body">
+              <div class="result-top">
+                <div class="result-source" title="${escapeHtml(item.url)}">${escapeHtml(sourceLabel)}</div>
+                <span class="score-pill">Score: ${Number(item.score || 0).toFixed(4)}</span>
+              </div>
+              <h3 class="result-title">
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a>
+              </h3>
+              <p class="result-snippet">${renderSafeSnippet(item.snippet || "")}</p>
             </div>
-            <h3 class="result-title">
-              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a>
-            </h3>
-            <p class="result-snippet">${renderSafeSnippet(item.snippet || "")}</p>
           </article>
         `;
       }).join("");
@@ -1921,6 +2065,8 @@
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
       state.start = 0;
+      state.xmlSelectMode = false;
+      state.selectedIds.clear();
       runSearch();
     });
 
@@ -2016,6 +2162,62 @@
       state.start = 0;
       renderActiveChips();
       if (queryInput.value.trim()) runSearch();
+    });
+
+    resultsBar.addEventListener("click", (e) => {
+      if (e.target.closest("#enterXmlSelectBtn")) {
+        state.xmlSelectMode = true;
+        if (state.lastData) renderResults(state.lastData);
+      }
+    });
+
+    xmlSelectionBar.addEventListener("click", (e) => {
+      const results = (state.lastData && state.lastData.results) || [];
+      if (e.target.closest("#toggleSelectAllBtn")) {
+        const visibleIds = results.map((r) => r.id);
+        const allSelected = visibleIds.length > 0 && visibleIds.every((id) => state.selectedIds.has(id));
+        if (allSelected) {
+          for (const id of visibleIds) state.selectedIds.delete(id);
+        } else {
+          for (const id of visibleIds) state.selectedIds.add(id);
+        }
+        if (state.lastData) renderResults(state.lastData);
+        return;
+      }
+
+      if (e.target.closest("#cancelXmlSelectBtn")) {
+        state.xmlSelectMode = false;
+        state.selectedIds.clear();
+        if (state.lastData) renderResults(state.lastData);
+        return;
+      }
+
+      if (e.target.closest("#confirmXmlDownloadBtn")) {
+        if (state.selectedIds.size === 0) return;
+        const params = buildSearchParams({ download: "true" });
+        for (const id of state.selectedIds) {
+          params.append("ids", id);
+        }
+        const link = document.createElement("a");
+        link.href = `/api/search/xml?${params.toString()}`;
+        link.download = "resultados_busqueda.xml";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+    });
+
+    resultsContainer.addEventListener("change", (e) => {
+      const cb = e.target.closest(".result-checkbox");
+      if (!cb) return;
+      const docId = cb.dataset.docId;
+      if (!docId) return;
+      if (cb.checked) {
+        state.selectedIds.add(docId);
+      } else {
+        state.selectedIds.delete(docId);
+      }
+      renderXmlSelectionBar();
     });
 
     resultsContainer.addEventListener("click", (e) => {
