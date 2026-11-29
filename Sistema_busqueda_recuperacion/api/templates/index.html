@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador Web en Español</title>
+  <style>
+    /*
+      Decisiones de diseño (R-31):
+      - Diales: ENERGY 2 (Equilibrado), RHYTHM 2 (Consistente con cortes claros), MOTION 1 (Estados hover/foco).
+      - Paleta: Base neutra fría (#e6ebf2 claro / #151b26 nocturno) + acento único azul cobalto (#1d4ed8 / #60a5fa) para jerarquía de acción.
+      - Tipografía: System UI sans-serif para máxima legibilidad en lectura de resultados y snippets en español.
+      - Elevación: Neumorfismo reservado a paneles principales y controles táctiles; tarjetas de resultados planas con borde definido (R-12).
+      - Vitromorfismo: Limitado a 2 capas flotantes (.topbar y #suggestList) para separar navegación y autocompletado sobre el contenido (R-10).
+      - Radios: Escala intencional por rol (20px paneles, 14px inputs/tarjetas, 10px botones, 8px etiquetas, 50% solo indicadores circulares) (R-11).
+    */
+    :root {
+      --bg: #e6ebf2;
+      --bg-accent: #dbe4f0;
+      --surface: #edf1f7;
+      --surface-card: #f3f6fb;
+      --glass: rgba(248, 250, 253, 0.78);
+      --glass-strong: rgba(252, 253, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --placeholder: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: rgba(29, 78, 216, 0.12);
+      --url-text: #166534;
+      --mark-bg: #fef08a;
+      --mark-text: #713f12;
+      --ok-bg: #dcfce7;
+      --ok-text: #14532d;
+      --warn-bg: #fef3c7;
+      --warn-text: #78350f;
+      --err-bg: #fee2e2;
+      --err-text: #7f1d1d;
+      --shadow-out: 8px 8px 18px #c6cfdc, -8px -8px 18px #ffffff;
+      --shadow-sm: 4px 4px 10px #c9d2df, -4px -4px 10px #ffffff;
+      --shadow-in: inset 4px 4px 9px #c9d2df, inset -4px -4px 9px #ffffff;
+      --border-soft: 1px solid rgba(255, 255, 255, 0.75);
+      --card-border: 1px solid rgba(15, 23, 42, 0.1);
+      --input-border: rgba(71, 85, 105, 0.35);
+      --code-bg: rgba(15, 23, 42, 0.07);
+      --badge-bg: rgba(15, 23, 42, 0.06);
+      --pdf-bg: #fef3c7;
+      --pdf-text: #92400e;
+      --docx-bg: #ede9fe;
+      --docx-text: #5b21b6;
+      --html-bg: #dbeafe;
+      --html-text: #1e40af;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #151b26;
+      --bg-accent: #1a2230;
+      --surface: #1c2433;
+      --surface-card: #212b3d;
+      --glass: rgba(24, 31, 45, 0.82);
+      --glass-strong: rgba(28, 36, 51, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --placeholder: #94a3b8;
+      --primary: #60a5fa;
+      --primary-hover: #93c5fd;
+      --primary-soft: rgba(96, 165, 250, 0.18);
+      --url-text: #86efac;
+      --mark-bg: #fde047;
+      --mark-text: #1e293b;
+      --ok-bg: #143322;
+      --ok-text: #bbf7d0;
+      --warn-bg: #3b2f13;
+      --warn-text: #fde68a;
+      --err-bg: #3b161c;
+      --err-text: #fecaca;
+      --shadow-out: 8px 8px 18px #0c1018, -8px -8px 18px #242f42;
+      --shadow-sm: 4px 4px 10px #0d111a, -4px -4px 10px #232d3f;
+      --shadow-in: inset 4px 4px 9px #0c1018, inset -4px -4px 9px #242f42;
+      --border-soft: 1px solid rgba(255, 255, 255, 0.09);
+      --card-border: 1px solid rgba(255, 255, 255, 0.12);
+      --input-border: rgba(148, 163, 184, 0.28);
+      --code-bg: rgba(255, 255, 255, 0.08);
+      --badge-bg: rgba(255, 255, 255, 0.09);
+      --pdf-bg: #452f0c;
+      --pdf-text: #fde68a;
+      --docx-bg: #312159;
+      --docx-text: #ddd6fe;
+      --html-bg: #1b335c;
+      --html-text: #bfdbfe;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, var(--bg) 0%, var(--bg-accent) 100%);
+      line-height: 1.5;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button,
+    input,
+    a {
+      font: inherit;
+    }
+
+    button,
+    [role="button"] {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Cabecera fija con vitromorfismo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand-reset {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border: none;
+      background: transparent;
+      padding: 0.15rem 0.25rem;
+      margin: -0.15rem -0.25rem;
+      border-radius: 14px;
+      text-align: left;
+      color: inherit;
+      transition: transform 0.12s ease;
+    }
+
+    .brand-reset:hover {
+      transform: translateY(-1px);
+    }
+
+    .brand-reset:hover .brand-title {
+      color: var(--primary);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .theme-toggle[aria-pressed="true"] {
+      background: var(--primary-soft);
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      border: var(--border-soft);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-xs);
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface-card);
+      border: var(--card-border);
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-pill.ok .status-dot {
+      background: #16a34a;
+    }
+
+    .status-pill.err .status-dot {
+      background: #dc2626;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-sm);
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      border: var(--border-soft);
+      transition: transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      transform: translateY(-1px);
+    }
+
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      display: grid;
+      gap: 1.35rem;
+    }
+
+    .page.is-home {
+      min-height: calc(100vh - 82px);
+      align-content: center;
+      justify-items: center;
+      padding-top: 2rem;
+      padding-bottom: 4rem;
+    }
+
+    .page.is-home .search-panel {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .page.is-home .workspace {
+      display: none;
+    }
+
+    .home-hero {
+      display: none;
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+
+    .page.is-home .home-hero {
+      display: grid;
+      gap: 0.25rem;
+      justify-items: center;
+    }
+
+    .home-hero-title {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .home-hero-sub {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Bloque principal de búsqueda neumórfico */
+    .search-panel {
+      position: relative;
+      z-index: 30;
+      width: 100%;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-out);
+      border: var(--border-soft);
+      padding: 1.4rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .search-controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .search-actions-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .refine-toggle-btn {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      font-weight: 650;
+      transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .refine-toggle-btn:hover {
+      transform: translateY(-1px);
+      color: var(--primary);
+    }
+
+    .refine-toggle-btn[aria-expanded="true"] {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(29, 78, 216, 0.3);
+    }
+
+    .refine-chevron {
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+
+    .refine-toggle-btn[aria-expanded="true"] .refine-chevron {
+      transform: rotate(180deg);
+    }
+
+    .refine-badge {
+      padding: 0.08rem 0.42rem;
+      border-radius: var(--radius-xs);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 0.3rem;
+      border-radius: 14px;
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      gap: 0.3rem;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 650;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      background: var(--surface-card);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+      border-color: rgba(29, 78, 216, 0.2);
+    }
+
+    .mode-info-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-action-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .icon-action-btn {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      display: inline-grid;
+      place-items: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .icon-tooltip {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%) translateY(-4px);
+      z-index: 45;
+      padding: 0.35rem 0.65rem;
+      border-radius: var(--radius-xs);
+      background: var(--surface-card);
+      border: var(--card-border);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+    }
+
+    .icon-action-wrap:hover .icon-tooltip,
+    .icon-action-wrap:focus-within .icon-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .xml-actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .xml-link {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-xs);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .xml-link:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Diálogos modales para Importar PDF/DOCX y Rastrear web */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.52);
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
+      border: var(--card-border);
+      padding: 1.35rem;
+      display: grid;
+      gap: 1rem;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 750;
+      color: var(--text);
+    }
+
+    .modal-close {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .modal-form {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .modal-field {
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .modal-field label {
+      font-size: 0.84rem;
+      font-weight: 650;
+      color: var(--text-secondary);
+    }
+
+    .modal-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .modal-feedback {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      display: none;
+      word-break: break-word;
+    }
+
+    .modal-feedback.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+    }
+
+    .modal-feedback.err {
+      display: block;
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+    }
+
+    .modal-feedback.loading {
+      display: block;
+      background: var(--primary-soft);
+      color: var(--text);
+      border: var(--card-border);
+    }
+
+    .info-btn {
+      min-width: 44px;
+      min-height: 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: inline-grid;
+      place-items: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .info-btn:hover,
+    .info-btn[aria-expanded="true"] {
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .info-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 45;
+      width: min(320px, calc(100vw - 3rem));
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-md);
+      background: var(--surface-card);
+      border: var(--card-border);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-4px);
+      transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+      pointer-events: none;
+    }
+
+    .mode-info-wrap:hover .info-popover,
+    .mode-info-wrap:focus-within .info-popover,
+    .mode-info-wrap.open .info-popover {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .info-popover code {
+      background: var(--code-bg);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .search-form {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1 1 320px;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.85rem 3.1rem 0.85rem 1.1rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .search-input::placeholder {
+      color: var(--placeholder);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 0.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: none;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .clear-btn.visible {
+      display: grid;
+    }
+
+    .clear-btn:hover {
+      background: rgba(15, 23, 42, 0.08);
+      color: var(--text);
+    }
+
+    .search-submit {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1.55rem;
+      background: linear-gradient(145deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.96rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .search-submit:hover {
+      background: linear-gradient(145deg, #1d4ed8, #1e40af);
+      transform: translateY(-1px);
+    }
+
+    .facet-btn[aria-pressed="true"] {
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: inset 2px 2px 5px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Lista desplegable en vivo con vitromorfismo */
+    .suggest-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 50;
+      display: none;
+      margin: 0;
+      padding: 0.4rem;
+      list-style: none;
+      border-radius: var(--radius-md);
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .suggest-dropdown.open {
+      display: block;
+    }
+
+    .suggest-item {
+      min-height: 44px;
+      padding: 0.62rem 0.85rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.93rem;
+      color: var(--text);
+    }
+
+    .suggest-item:hover,
+    .suggest-item[aria-selected="true"] {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .suggest-badge {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Banner ¿Quisiste decir...? */
+    .did-you-mean {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      font-size: 0.94rem;
+    }
+
+    .did-you-mean.visible {
+      display: flex;
+    }
+
+    .did-you-mean-btn {
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      padding: 0.35rem 0.5rem;
+      color: var(--primary);
+      font-weight: 750;
+      text-decoration: underline;
+      border-radius: var(--radius-xs);
+    }
+
+    .active-chips {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .active-chips.visible {
+      display: flex;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.45rem 0.8rem;
+      border-radius: var(--radius-xs);
+      border: 1px solid rgba(29, 78, 216, 0.3);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 650;
+    }
+
+    .chip-clear {
+      min-height: 44px;
+      border: var(--border-soft);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-secondary);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-xs);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Fila desplegable de refinamiento por facetas integrada en el buscador */
+    .refine-drawer {
+      padding-top: 0.95rem;
+      border-top: var(--card-border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .refine-drawer[hidden] {
+      display: none;
+    }
+
+    .facet-column {
+      background: var(--bg);
+      box-shadow: var(--shadow-in);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      display: grid;
+      align-content: start;
+      gap: 0.55rem;
+    }
+
+    .facet-group-title {
+      margin: 0;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 750;
+    }
+
+    .facet-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+      max-height: 185px;
+      overflow-y: auto;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      width: 100%;
+    }
+
+    .facet-btn {
+      width: 100%;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      text-align: left;
+      padding: 0.55rem 0.78rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .facet-btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(29, 78, 216, 0.25);
+    }
+
+    .facet-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: inset 2px 2px 5px rgba(15, 23, 42, 0.25);
+    }
+
+    .facet-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .facet-count {
+      flex-shrink: 0;
+      padding: 0.12rem 0.5rem;
+      border-radius: var(--radius-xs);
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .facet-btn[aria-pressed="true"] .facet-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .facet-empty {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* Columna de resultados */
+    .results-col {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .results-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: var(--card-border);
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .results-list {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .result-card {
+      background: var(--surface-card);
+      border-radius: var(--radius-md);
+      border: var(--card-border);
+      padding: 0.85rem 1.05rem;
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .result-source {
+      font-size: 0.8rem;
+      color: var(--url-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.32;
+    }
+
+    .result-title a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .result-title a:hover {
+      text-decoration: underline;
+    }
+
+    .score-pill {
+      flex-shrink: 0;
+      padding: 0.14rem 0.5rem;
+      border-radius: var(--radius-xs);
+      background: var(--surface);
+      border: var(--card-border);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .meta-tag {
+      padding: 0.16rem 0.55rem;
+      border-radius: var(--radius-xs);
+      background: var(--badge-bg);
+      color: var(--text-secondary);
+      font-weight: 650;
+    }
+
+    .meta-tag.doc-pdf {
+      background: var(--pdf-bg);
+      color: var(--pdf-text);
+    }
+
+    .meta-tag.doc-docx {
+      background: var(--docx-bg);
+      color: var(--docx-text);
+    }
+
+    .meta-tag.doc-html {
+      background: var(--html-bg);
+      color: var(--html-text);
+    }
+
+    .result-snippet {
+      margin: 0.1rem 0 0;
+      font-size: 0.88rem;
+      line-height: 1.42;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .result-snippet mark {
+      background: var(--mark-bg);
+      color: var(--mark-text);
+      padding: 0.05rem 0.24rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .state-card {
+      background: var(--surface-card);
+      border-radius: var(--radius-md);
+      border: var(--card-border);
+      padding: 1.4rem;
+      display: grid;
+      gap: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .state-card.error {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    .quick-queries {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .quick-btn {
+      min-height: 44px;
+      border: var(--border-soft);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary);
+      padding: 0.48rem 0.9rem;
+      border-radius: var(--radius-xs);
+      font-size: 0.85rem;
+      font-weight: 650;
+    }
+
+    .quick-btn:hover {
+      background: var(--primary-soft);
+    }
+
+    .pagination {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: var(--card-border);
+    }
+
+    .pagination.visible {
+      display: flex;
+    }
+
+    .page-btn {
+      min-height: 44px;
+      border: var(--border-soft);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-sm);
+      color: var(--text);
+      padding: 0.52rem 1.05rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 650;
+    }
+
+    @media (max-width: 860px) {
+      .refine-drawer {
+        grid-template-columns: 1fr;
+      }
+      .search-panel {
+        padding: 1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button id="brandResetBtn" type="button" class="brand-reset" aria-label="Volver al inicio y reiniciar búsqueda">
+        <span class="brand-mark" aria-hidden="true">BR</span>
+        <span>
+          <h1 class="brand-title">Buscador Web</h1>
+          <!--<p class="brand-sub">Apache Solr 10</p> --> 
+        </span>
+      </button>
+      <div class="topbar-meta">
+        <div id="healthPill" class="status-pill" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="healthText">Verificando Solr...</span>
+        </div>
+        <button id="crawlOpenBtn" type="button" class="nav-link">
+          Rastrear web
+        </button>
+        <button id="themeToggleBtn" type="button" class="nav-link theme-toggle" aria-pressed="false" aria-label="Activar luz nocturna">
+          <span aria-hidden="true">☾</span>
+          <span id="themeToggleText">Luz nocturna</span>
+        </button>
+        <!-- <a class="nav-link" href="/docs">API /docs</a> -->
+      </div>
+    </div>
+  </header>
+
+  <main id="mainPage" class="page is-home">
+    <section class="search-panel" aria-label="Panel de búsqueda">
+      <div class="home-hero">
+        <p class="home-hero-title">Buscador Web</p>
+        <!--<p class="home-hero-sub">Búsqueda en español sobre Apache Solr 10</p> -->
+      </div>
+
+      <form id="searchForm" class="search-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            id="queryInput"
+            class="search-input"
+            type="text"
+            name="q"
+            placeholder="Buscar en la web en español..."
+            aria-label="Consulta de búsqueda"
+            aria-autocomplete="list"
+            aria-controls="suggestList"
+            aria-expanded="false"
+            required
+          />
+          <button id="clearInputBtn" type="button" class="clear-btn" aria-label="Limpiar consulta">×</button>
+          <ul id="suggestList" class="suggest-dropdown" role="listbox" aria-label="Sugerencias de autocompletado"></ul>
+        </div>
+        <button id="submitBtn" class="search-submit" type="submit">Buscar</button>
+      </form>
+
+      <div class="search-controls-top">
+        <div class="mode-switch" role="group" aria-label="Modo de búsqueda">
+          <button type="button" class="mode-btn" data-mode="weighted" aria-pressed="true">
+            Relevancia ponderada
+          </button>
+          <button type="button" class="mode-btn" data-mode="boolean" aria-pressed="false">
+            Booleano
+          </button>
+        </div>
+        <div class="search-actions-right">
+          <div class="icon-action-wrap">
+            <button
+              id="importOpenBtn"
+              type="button"
+              class="icon-action-btn"
+              aria-label="Importar PDF o DOCX"
+              aria-describedby="importTooltip"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4" />
+                <path d="M7 9l5-5 5 5" />
+                <path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" />
+              </svg>
+            </button>
+            <span id="importTooltip" class="icon-tooltip" role="tooltip">Importar</span>
+          </div>
+          <button
+            id="refineToggleBtn"
+            type="button"
+            class="refine-toggle-btn"
+            aria-expanded="false"
+            aria-controls="refinePanel"
+          >
+            <span>Refinar</span>
+            <span id="refineCountBadge" class="refine-badge" hidden>0</span>
+            <span class="refine-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="mode-info-wrap" id="modeInfoWrap">
+            <button
+              id="modeInfoBtn"
+              type="button"
+              class="info-btn"
+              aria-label="Información sobre el modo de búsqueda"
+              aria-expanded="false"
+              aria-controls="modeInfoTooltip"
+            >
+              <span aria-hidden="true">i</span>
+            </button>
+            <div id="modeInfoTooltip" class="info-popover" role="tooltip">
+              Pondera coincidencias en <code>title</code>, <code>category_s</code> y <code>content</code> con sinónimos en español.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="didYouMeanBox" class="did-you-mean" aria-live="polite">
+        <span>¿Quisiste decir</span>
+        <button id="didYouMeanBtn" type="button" class="did-you-mean-btn"></button>
+        <span>?</span>
+      </div>
+
+      <div id="activeChips" class="active-chips" aria-label="Filtros facetados activos"></div>
+
+      <section id="refinePanel" class="refine-drawer" aria-label="Refinar búsqueda por facetas" hidden>
+        <div class="facet-column">
+          <h2 class="facet-group-title">Dominio (domain_s)</h2>
+          <ul id="facetDomain" class="facet-list"></ul>
+        </div>
+
+        <div class="facet-column">
+          <h2 class="facet-group-title">Categoría (category_s)</h2>
+          <ul id="facetCategory" class="facet-list"></ul>
+        </div>
+
+        <div class="facet-column">
+          <h2 class="facet-group-title">Tipo de documento (doc_type_s)</h2>
+          <ul id="facetDocType" class="facet-list"></ul>
+        </div>
+      </section>
+    </section>
+
+    <div class="workspace">
+      <section class="results-col" aria-label="Resultados">
+        <h2 class="sr-only">Resultados de la búsqueda</h2>
+        <div id="resultsBar" class="results-bar" aria-live="polite"></div>
+        <div id="resultsContainer" class="results-list"></div>
+
+        <nav id="pagination" class="pagination" aria-label="Paginación de resultados">
+          <button id="prevPageBtn" type="button" class="page-btn">Anterior</button>
+          <span id="pageInfo" style="font-size:0.88rem;color:var(--text-secondary);font-weight:600;"></span>
+          <button id="nextPageBtn" type="button" class="page-btn">Siguiente</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal Importar PDF/DOCX -->
+  <div id="importModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="importModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="importModalTitle" class="modal-title">Importar documento PDF o DOCX</h2>
+        <button id="importCloseBtn" type="button" class="modal-close" aria-label="Cerrar diálogo de importación">×</button>
+      </div>
+      <form id="importForm" class="modal-form">
+        <div class="modal-field">
+          <label for="importFile">Archivo (.pdf o .docx en español)</label>
+          <input id="importFile" type="file" accept=".pdf,.docx" required />
+        </div>
+        <div class="modal-field">
+          <label for="importCategory">Categoría</label>
+          <input id="importCategory" type="text" value="Académico" required />
+        </div>
+        <div class="modal-field">
+          <label for="importTitle">Título opcional</label>
+          <input id="importTitle" type="text" placeholder="Se extrae del documento si se omite" />
+        </div>
+        <button id="importSubmitBtn" type="submit" class="search-submit">Subir e indexar en Solr</button>
+      </form>
+      <div id="importFeedback" class="modal-feedback" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Modal Rastrear Web -->
+  <div id="crawlModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="crawlModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="crawlModalTitle" class="modal-title">Rastrear sitio web en español</h2>
+        <button id="crawlCloseBtn" type="button" class="modal-close" aria-label="Cerrar diálogo de rastreo">×</button>
+      </div>
+      <form id="crawlForm" class="modal-form">
+        <div class="modal-field">
+          <label for="crawlSeedUrl">URL semilla en español</label>
+          <input id="crawlSeedUrl" type="url" value="https://es.wikipedia.org/wiki/Inteligencia_artificial" required />
+        </div>
+        <div class="modal-grid-2">
+          <div class="modal-field">
+            <label for="crawlMaxPages">Máx. páginas</label>
+            <input id="crawlMaxPages" type="number" min="1" max="50" value="5" required />
+          </div>
+          <div class="modal-field">
+            <label for="crawlMaxDepth">Profundidad BFS</label>
+            <input id="crawlMaxDepth" type="number" min="0" max="3" value="1" required />
+          </div>
+        </div>
+        <button id="crawlSubmitBtn" type="submit" class="search-submit">Iniciar rastreo hacia Solr</button>
+      </form>
+      <div id="crawlFeedback" class="modal-feedback" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 10;
+    const state = {
+      query: "",
+      mode: "weighted",
+      start: 0,
+      total: 0,
+      filters: new Set(),
+      suggestions: [],
+      activeSuggestionIdx: -1,
+      suggestAbort: null,
+      searchAbort: null,
+    };
+
+    const mainPage = document.getElementById("mainPage");
+    const queryInput = document.getElementById("queryInput");
+    const clearInputBtn = document.getElementById("clearInputBtn");
+    const brandResetBtn = document.getElementById("brandResetBtn");
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    const themeToggleText = document.getElementById("themeToggleText");
+    const searchForm = document.getElementById("searchForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const suggestList = document.getElementById("suggestList");
+    const refineToggleBtn = document.getElementById("refineToggleBtn");
+    const refinePanel = document.getElementById("refinePanel");
+    const refineCountBadge = document.getElementById("refineCountBadge");
+    const modeInfoWrap = document.getElementById("modeInfoWrap");
+    const modeInfoBtn = document.getElementById("modeInfoBtn");
+    const modeHint = document.getElementById("modeInfoTooltip");
+    const didYouMeanBox = document.getElementById("didYouMeanBox");
+    const didYouMeanBtn = document.getElementById("didYouMeanBtn");
+    const activeChips = document.getElementById("activeChips");
+    const resultsBar = document.getElementById("resultsBar");
+    const resultsContainer = document.getElementById("resultsContainer");
+    const pagination = document.getElementById("pagination");
+    const prevPageBtn = document.getElementById("prevPageBtn");
+    const nextPageBtn = document.getElementById("nextPageBtn");
+    const pageInfo = document.getElementById("pageInfo");
+    const THEME_STORAGE_KEY = "buscador_es_theme";
+
+    function setRefineOpen(open) {
+      refinePanel.hidden = !open;
+      refineToggleBtn.setAttribute("aria-expanded", String(open));
+    }
+
+    function updateRefineBadge() {
+      const count = state.filters.size;
+      refineCountBadge.hidden = count === 0;
+      refineCountBadge.textContent = String(count);
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === "dark";
+      if (isDark) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+      themeToggleBtn.setAttribute("aria-label", isDark ? "Cambiar a modo claro" : "Activar luz nocturna");
+      themeToggleText.textContent = isDark ? "Modo claro" : "Luz nocturna";
+    }
+
+    function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem(THEME_STORAGE_KEY);
+      } catch (_err) {
+        saved = null;
+      }
+      if (saved === "dark" || saved === "light") {
+        applyTheme(saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        applyTheme("dark");
+      } else {
+        applyTheme("light");
+      }
+    }
+
+    function resetToHome() {
+      if (state.suggestAbort) state.suggestAbort.abort();
+      if (state.searchAbort) state.searchAbort.abort();
+      state.query = "";
+      state.start = 0;
+      state.total = 0;
+      state.filters.clear();
+      queryInput.value = "";
+      toggleClearButton();
+      closeSuggestions();
+      setMode("weighted");
+      setRefineOpen(false);
+      updateRefineBadge();
+      didYouMeanBox.classList.remove("visible");
+      pagination.classList.remove("visible");
+      renderActiveChips();
+      renderFacetGroup("facetDomain", "domain_s", []);
+      renderFacetGroup("facetCategory", "category_s", []);
+      renderFacetGroup("facetDocType", "doc_type_s", []);
+      resultsBar.innerHTML = "";
+      resultsContainer.innerHTML = "";
+      mainPage.classList.add("is-home");
+      submitBtn.disabled = false;
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+      queryInput.focus();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
+      ));
+    }
+
+    function renderSafeSnippet(rawSnippet) {
+      const firstPart = String(rawSnippet ?? "").split(" ... ")[0];
+      const escaped = escapeHtml(firstPart);
+      return escaped
+        .replace(/&lt;mark&gt;/gi, "<mark>")
+        .replace(/&lt;\/mark&gt;/gi, "</mark>");
+    }
+
+    function debounce(fn, delayMs) {
+      let timerId = null;
+      return (...args) => {
+        if (timerId !== null) clearTimeout(timerId);
+        timerId = setTimeout(() => fn(...args), delayMs);
+      };
+    }
+
+    function formatDate(isoStr) {
+      if (!isoStr) return "Sin fecha";
+      const parsed = new Date(isoStr);
+      if (Number.isNaN(parsed.getTime())) return isoStr;
+      return parsed.toLocaleDateString("es-MX", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    }
+    
+    async function checkHealth() {
+      const pill = document.getElementById("healthPill");
+      const text = document.getElementById("healthText");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        const isOk = res.ok && data.solr_status === "OK";
+        pill.className = `status-pill ${isOk ? "ok" : "err"}`;
+        text.textContent = isOk ? "Solr" : `Solr: ${data.solr_status || "Error"}`;
+      } catch (_err) {
+        pill.className = "status-pill err";
+        text.textContent = "API sin conexión";
+      }
+    }
+    
+    function setMode(nextMode) {
+      state.mode = nextMode;
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.mode === nextMode));
+      });
+      if (nextMode === "boolean") {
+        modeHint.innerHTML = 'Usa operadores explícitos <code>AND</code>, <code>OR</code>, <code>NOT</code> y agrupación con <code>( )</code>.';
+      } else {
+        modeHint.innerHTML = 'Pondera coincidencias en <code>title</code>, <code>category_s</code> y <code>content</code> con sinónimos en español.';
+      }
+    }
+
+    function closeSuggestions() {
+      state.suggestions = [];
+      state.activeSuggestionIdx = -1;
+      suggestList.innerHTML = "";
+      suggestList.classList.remove("open");
+      queryInput.setAttribute("aria-expanded", "false");
+    }
+
+    function renderSuggestions(items) {
+      state.suggestions = items;
+      state.activeSuggestionIdx = -1;
+      if (!items.length) {
+        closeSuggestions();
+        return;
+      }
+      suggestList.innerHTML = items.map((term, idx) => `
+        <li
+          class="suggest-item"
+          role="option"
+          aria-selected="false"
+          data-index="${idx}"
+        >
+          <span>${escapeHtml(term)}</span>
+          <span class="suggest-badge">Sugerencia</span>
+        </li>
+      `).join("");
+      suggestList.classList.add("open");
+      queryInput.setAttribute("aria-expanded", "true");
+    }
+
+    const fetchSuggestions = debounce(async (rawValue) => {
+      const prefix = rawValue.trim();
+      if (prefix.length < 2) {
+        closeSuggestions();
+        return;
+      }
+      if (state.suggestAbort) state.suggestAbort.abort();
+      state.suggestAbort = new AbortController();
+
+      try {
+        const params = new URLSearchParams({ prefix, limit: "8" });
+        const res = await fetch(`/api/suggest?${params.toString()}`, {
+          signal: state.suggestAbort.signal,
+        });
+        if (!res.ok) {
+          closeSuggestions();
+          return;
+        }
+        const data = await res.json();
+        if (queryInput.value.trim() !== prefix) return;
+        renderSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+      } catch (err) {
+        if (err.name !== "AbortError") closeSuggestions();
+      }
+    }, 200);
+
+    function chooseSuggestion(term) {
+      queryInput.value = term;
+      toggleClearButton();
+      closeSuggestions();
+      state.start = 0;
+      runSearch();
+    }
+
+    function toggleClearButton() {
+      clearInputBtn.classList.toggle("visible", queryInput.value.length > 0);
+    }
+
+    function renderActiveChips() {
+      updateRefineBadge();
+      if (state.filters.size === 0) {
+        activeChips.classList.remove("visible");
+        activeChips.innerHTML = "";
+        return;
+      }
+      const fieldNames = {
+        domain_s: "Dominio",
+        category_s: "Categoría",
+        doc_type_s: "Tipo",
+      };
+      const chips = Array.from(state.filters).map((fq) => {
+        const [field, ...rest] = fq.split(":");
+        const val = rest.join(":");
+        return `
+          <button type="button" class="chip" data-remove-fq="${escapeHtml(fq)}" aria-label="Quitar filtro ${escapeHtml(val)}">
+            <span>${escapeHtml(fieldNames[field] || field)}: ${escapeHtml(val)}</span>
+            <span aria-hidden="true">×</span>
+          </button>
+        `;
+      }).join("");
+      activeChips.innerHTML = `
+        <span style="font-size:0.82rem;font-weight:650;color:var(--text-muted);">Filtros activos:</span>
+        ${chips}
+        <button type="button" class="chip-clear" id="clearAllFiltersBtn">Limpiar filtros</button>
+      `;
+      activeChips.classList.add("visible");
+    }
+
+    function renderFacetGroup(containerId, fieldName, items) {
+      const el = document.getElementById(containerId);
+      const map = new Map();
+      for (const item of items || []) {
+        map.set(item.value, item.count);
+      }
+      for (const activeFq of state.filters) {
+        if (activeFq.startsWith(`${fieldName}:`)) {
+          const val = activeFq.slice(fieldName.length + 1);
+          if (!map.has(val)) map.set(val, 0);
+        }
+      }
+
+      if (map.size === 0) {
+        const msg = state.query
+          ? "Sin valores en esta búsqueda."
+          : "Realiza una búsqueda para ver opciones.";
+        el.innerHTML = `<li><p class="facet-empty">${msg}</p></li>`;
+        return;
+      }
+
+      el.innerHTML = Array.from(map.entries()).map(([value, count]) => {
+        const fq = `${fieldName}:${value}`;
+        const active = state.filters.has(fq);
+        return `
+          <li>
+            <button
+              type="button"
+              class="facet-btn"
+              data-fq="${escapeHtml(fq)}"
+              aria-pressed="${active}"
+            >
+              <span class="facet-label" title="${escapeHtml(value)}">${escapeHtml(value)}</span>
+              <span class="facet-count">${count}</span>
+            </button>
+          </li>
+        `;
+      }).join("");
+    }
+
+    function buildSearchParams(extra = {}) {
+      const params = new URLSearchParams({
+        q: state.query,
+        mode: state.mode,
+        rows: String(PAGE_SIZE),
+        start: String(state.start),
+      });
+      for (const fq of state.filters) {
+        params.append("fq", fq);
+      }
+      for (const [k, v] of Object.entries(extra)) {
+        params.set(k, String(v));
+      }
+      return params;
+    }
+
+    function renderResults(data) {
+      const modeLabel = data.mode === "boolean" ? "Booleano" : "Relevancia ponderada";
+      const xmlViewUrl = `/api/search/xml?${buildSearchParams().toString()}`;
+      const xmlDownloadUrl = `/api/search/xml?${buildSearchParams({ download: "true" }).toString()}`;
+      resultsBar.innerHTML = `
+        <span><strong>${data.total}</strong> resultado(s) para <strong>"${escapeHtml(data.query)}"</strong> en <strong>${data.elapsed_ms} ms</strong> · Modo: <strong>${modeLabel}</strong></span>
+        <div class="xml-actions">
+          <a class="xml-link" href="${xmlViewUrl}" target="_blank" rel="noopener noreferrer">Ver XML</a>
+          <a class="xml-link" href="${xmlDownloadUrl}" download="resultados_busqueda.xml">Descargar XML</a>
+        </div>
+      `;
+
+      if (data.did_you_mean) {
+        didYouMeanBtn.textContent = data.did_you_mean;
+        didYouMeanBox.classList.add("visible");
+      } else {
+        didYouMeanBox.classList.remove("visible");
+      }
+
+      const facets = data.facets || {};
+      renderFacetGroup("facetDomain", "domain_s", facets.domain_s);
+      renderFacetGroup("facetCategory", "category_s", facets.category_s);
+      renderFacetGroup("facetDocType", "doc_type_s", facets.doc_type_s);
+      renderActiveChips();
+
+      if (!data.results || data.results.length === 0) {
+        pagination.classList.remove("visible");
+        const clearHint = state.filters.size > 0
+          ? `<button type="button" class="chip-clear" id="emptyClearFiltersBtn">Quitar filtros activos</button>`
+          : "";
+        resultsContainer.innerHTML = `
+          <div class="state-card">
+            <strong>No se encontraron documentos para esta consulta.</strong>
+            <p style="margin:0;">Prueba con otro término, revisa los operadores booleanos o relaja las facetas seleccionadas.</p>
+            <div>${clearHint}</div>
+          </div>
+        `;
+        return;
+      }
+
+      resultsContainer.innerHTML = data.results.map((item) => {
+        const docType = String(item.doc_type_s || "html").toLowerCase();
+        const sourceLabel = `${item.domain_s || item.url} · ${docType.toUpperCase()} · ${item.category_s || "general"}`;
+        return `
+          <article class="result-card">
+            <div class="result-top">
+              <div class="result-source" title="${escapeHtml(item.url)}">${escapeHtml(sourceLabel)}</div>
+              <span class="score-pill">Score: ${Number(item.score || 0).toFixed(4)}</span>
+            </div>
+            <h3 class="result-title">
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.title || item.url)}</a>
+            </h3>
+            <p class="result-snippet">${renderSafeSnippet(item.snippet || "")}</p>
+          </article>
+        `;
+      }).join("");
+
+      const currentPage = Math.floor(state.start / PAGE_SIZE) + 1;
+      const totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
+      if (data.total > PAGE_SIZE) {
+        pagination.classList.add("visible");
+        prevPageBtn.disabled = state.start === 0;
+        nextPageBtn.disabled = state.start + PAGE_SIZE >= data.total;
+        pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+      } else {
+        pagination.classList.remove("visible");
+      }
+    }
+
+    async function runSearch() {
+      const q = queryInput.value.trim();
+      if (!q) return;
+
+      state.query = q;
+      mainPage.classList.remove("is-home");
+      closeSuggestions();
+      if (state.searchAbort) state.searchAbort.abort();
+      state.searchAbort = new AbortController();
+
+      submitBtn.disabled = true;
+      resultsContainer.innerHTML = `
+        <div class="state-card">
+          <strong>Buscando en Apache Solr...</strong>
+          <p style="margin:0;">Consultando <code>/api/search</code> en modo ${state.mode === "boolean" ? "booleano" : "ponderado"}.</p>
+        </div>
+      `;
+
+      try {
+        const params = new URLSearchParams({
+          q,
+          mode: state.mode,
+          rows: String(PAGE_SIZE),
+          start: String(state.start),
+        });
+        for (const fq of state.filters) {
+          params.append("fq", fq);
+        }
+
+        const res = await fetch(`/api/search?${params.toString()}`, {
+          signal: state.searchAbort.signal,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          didYouMeanBox.classList.remove("visible");
+          pagination.classList.remove("visible");
+          resultsContainer.innerHTML = `
+            <div class="state-card error">
+              <strong>No se pudo completar la búsqueda (HTTP ${res.status})</strong>
+              <p style="margin:0;">${escapeHtml(data.detail || "Error inesperado consultando la API.")}</p>
+            </div>
+          `;
+          return;
+        }
+        state.total = data.total;
+        renderResults(data);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        pagination.classList.remove("visible");
+        resultsContainer.innerHTML = `
+          <div class="state-card error">
+            <strong>Error de conexión con el servidor</strong>
+            <p style="margin:0;">Verifica que el contenedor web y Solr estén en ejecución e inténtalo nuevamente.</p>
+          </div>
+        `;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    /* Eventos */
+    brandResetBtn.addEventListener("click", resetToHome);
+
+    refineToggleBtn.addEventListener("click", () => {
+      setRefineOpen(refinePanel.hidden);
+    });
+
+    modeInfoBtn.addEventListener("click", () => {
+      const isOpen = modeInfoWrap.classList.toggle("open");
+      modeInfoBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !importModal.hidden) {
+        closeModal(importModal, importOpenBtn);
+      } else if (e.key === "Escape" && !crawlModal.hidden) {
+        closeModal(crawlModal, crawlOpenBtn);
+      } else if (e.key === "Escape" && modeInfoWrap.classList.contains("open")) {
+        modeInfoWrap.classList.remove("open");
+        modeInfoBtn.setAttribute("aria-expanded", "false");
+        modeInfoBtn.focus();
+      } else if (e.key === "Escape" && !refinePanel.hidden) {
+        setRefineOpen(false);
+        refineToggleBtn.focus();
+      }
+    });
+
+    themeToggleBtn.addEventListener("click", () => {
+      const nextTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch (_err) {
+        // Ignorar si almacenamiento local está restringido
+      }
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMode(btn.dataset.mode);
+        if (queryInput.value.trim()) {
+          state.start = 0;
+          runSearch();
+        }
+      });
+    });
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.start = 0;
+      runSearch();
+    });
+
+    queryInput.addEventListener("input", () => {
+      toggleClearButton();
+      fetchSuggestions(queryInput.value);
+    });
+
+    queryInput.addEventListener("keydown", (e) => {
+      if (!suggestList.classList.contains("open") || state.suggestions.length === 0) return;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.activeSuggestionIdx = (state.activeSuggestionIdx + 1) % state.suggestions.length;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.activeSuggestionIdx = state.activeSuggestionIdx <= 0
+          ? state.suggestions.length - 1
+          : state.activeSuggestionIdx - 1;
+      } else if (e.key === "Escape") {
+        closeSuggestions();
+        return;
+      } else if (e.key === "Enter" && state.activeSuggestionIdx >= 0) {
+        e.preventDefault();
+        chooseSuggestion(state.suggestions[state.activeSuggestionIdx]);
+        return;
+      } else {
+        return;
+      }
+
+      suggestList.querySelectorAll(".suggest-item").forEach((el, idx) => {
+        el.setAttribute("aria-selected", String(idx === state.activeSuggestionIdx));
+      });
+    });
+
+    suggestList.addEventListener("mousedown", (e) => {
+      const option = e.target.closest(".suggest-item");
+      if (!option) return;
+      e.preventDefault();
+      const idx = Number(option.dataset.index);
+      if (state.suggestions[idx]) chooseSuggestion(state.suggestions[idx]);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".input-wrap")) closeSuggestions();
+      if (!e.target.closest("#modeInfoWrap")) {
+        modeInfoWrap.classList.remove("open");
+        modeInfoBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    clearInputBtn.addEventListener("click", () => {
+      queryInput.value = "";
+      toggleClearButton();
+      closeSuggestions();
+      queryInput.focus();
+    });
+
+    didYouMeanBtn.addEventListener("click", () => {
+      const corrected = didYouMeanBtn.textContent.trim();
+      if (!corrected) return;
+      queryInput.value = corrected;
+      toggleClearButton();
+      state.start = 0;
+      runSearch();
+    });
+
+    refinePanel.addEventListener("click", (e) => {
+      const btn = e.target.closest(".facet-btn");
+      if (!btn) return;
+      const fq = btn.dataset.fq;
+      if (state.filters.has(fq)) {
+        state.filters.delete(fq);
+      } else {
+        state.filters.add(fq);
+      }
+      state.start = 0;
+      renderActiveChips();
+      if (queryInput.value.trim()) runSearch();
+    });
+
+    activeChips.addEventListener("click", (e) => {
+      if (e.target.closest("#clearAllFiltersBtn")) {
+        state.filters.clear();
+        state.start = 0;
+        renderActiveChips();
+        if (queryInput.value.trim()) runSearch();
+        return;
+      }
+      const chip = e.target.closest("[data-remove-fq]");
+      if (!chip) return;
+      state.filters.delete(chip.dataset.removeFq);
+      state.start = 0;
+      renderActiveChips();
+      if (queryInput.value.trim()) runSearch();
+    });
+
+    resultsContainer.addEventListener("click", (e) => {
+      if (e.target.closest("#emptyClearFiltersBtn")) {
+        state.filters.clear();
+        state.start = 0;
+        renderActiveChips();
+        runSearch();
+      }
+    });
+
+    prevPageBtn.addEventListener("click", () => {
+      if (state.start === 0) return;
+      state.start = Math.max(0, state.start - PAGE_SIZE);
+      runSearch();
+    });
+
+    nextPageBtn.addEventListener("click", () => {
+      if (state.start + PAGE_SIZE >= state.total) return;
+      state.start += PAGE_SIZE;
+      runSearch();
+    });
+
+    const importOpenBtn = document.getElementById("importOpenBtn");
+    const importModal = document.getElementById("importModal");
+    const importCloseBtn = document.getElementById("importCloseBtn");
+    const importForm = document.getElementById("importForm");
+    const importSubmitBtn = document.getElementById("importSubmitBtn");
+    const importFeedback = document.getElementById("importFeedback");
+
+    const crawlOpenBtn = document.getElementById("crawlOpenBtn");
+    const crawlModal = document.getElementById("crawlModal");
+    const crawlCloseBtn = document.getElementById("crawlCloseBtn");
+    const crawlForm = document.getElementById("crawlForm");
+    const crawlSubmitBtn = document.getElementById("crawlSubmitBtn");
+    const crawlFeedback = document.getElementById("crawlFeedback");
+
+    function openModal(modalEl, focusEl) {
+      modalEl.hidden = false;
+      if (focusEl) focusEl.focus();
+    }
+
+    function closeModal(modalEl, returnFocusEl) {
+      modalEl.hidden = true;
+      if (returnFocusEl) returnFocusEl.focus();
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    importOpenBtn.addEventListener("click", () => {
+      importFeedback.className = "modal-feedback";
+      importFeedback.textContent = "";
+      openModal(importModal, document.getElementById("importFile"));
+    });
+    importCloseBtn.addEventListener("click", () => closeModal(importModal, importOpenBtn));
+    importModal.addEventListener("click", (e) => {
+      if (e.target === importModal) closeModal(importModal, importOpenBtn);
+    });
+
+    crawlOpenBtn.addEventListener("click", () => {
+      crawlFeedback.className = "modal-feedback";
+      crawlFeedback.textContent = "";
+      openModal(crawlModal, document.getElementById("crawlSeedUrl"));
+    });
+    crawlCloseBtn.addEventListener("click", () => closeModal(crawlModal, crawlOpenBtn));
+    crawlModal.addEventListener("click", (e) => {
+      if (e.target === crawlModal) closeModal(crawlModal, crawlOpenBtn);
+    });
+
+    importForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("importFile");
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      importSubmitBtn.disabled = true;
+      importFeedback.className = "modal-feedback loading";
+      importFeedback.textContent = "Extrayendo texto e indexando en Apache Solr...";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const payload = {
+          filename: file.name,
+          content_base64: arrayBufferToBase64(buffer),
+          category: document.getElementById("importCategory").value.trim() || "general",
+          title: document.getElementById("importTitle").value.trim() || null,
+        };
+        const res = await fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          importFeedback.className = "modal-feedback err";
+          importFeedback.textContent = data.detail || "No se pudo importar el documento.";
+        } else {
+          importFeedback.className = "modal-feedback ok";
+          importFeedback.innerHTML = `
+            <strong>Documento indexado:</strong> ${escapeHtml(data.title)} (${escapeHtml(data.doc_type_s.toUpperCase())})<br/>
+            Total en corpus: <strong>${data.solr_total_count}</strong><br/>
+            Extracto: ${escapeHtml(data.content_preview)}
+          `;
+          importForm.reset();
+          document.getElementById("importCategory").value = "Académico";
+          if (state.query) runSearch();
+        }
+      } catch (_err) {
+        importFeedback.className = "modal-feedback err";
+        importFeedback.textContent = "Error de conexión al enviar el archivo a /api/import.";
+      } finally {
+        importSubmitBtn.disabled = false;
+      }
+    });
+
+    crawlForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      crawlSubmitBtn.disabled = true;
+      crawlFeedback.className = "modal-feedback loading";
+      crawlFeedback.textContent = "Rastreando páginas HTML e indexando lotes en Solr...";
+
+      try {
+        const payload = {
+          seed_url: document.getElementById("crawlSeedUrl").value.trim(),
+          max_pages: Number(document.getElementById("crawlMaxPages").value) || 5,
+          max_depth: Number(document.getElementById("crawlMaxDepth").value) || 1,
+        };
+        const res = await fetch("/api/crawl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          crawlFeedback.className = "modal-feedback err";
+          crawlFeedback.textContent = data.detail || "No se pudo completar el rastreo.";
+        } else {
+          crawlFeedback.className = "modal-feedback ok";
+          crawlFeedback.textContent = data.message;
+          if (state.query) runSearch();
+        }
+      } catch (_err) {
+        crawlFeedback.className = "modal-feedback err";
+        crawlFeedback.textContent = "Error de conexión al ejecutar /api/crawl.";
+      } finally {
+        crawlSubmitBtn.disabled = false;
+      }
+    });
+
+    initTheme();
+    checkHealth();
+    renderFacetGroup("facetDomain", "domain_s", []);
+    renderFacetGroup("facetCategory", "category_s", []);
+    renderFacetGroup("facetDocType", "doc_type_s", []);
+  </script>
+</body>
+</html>
