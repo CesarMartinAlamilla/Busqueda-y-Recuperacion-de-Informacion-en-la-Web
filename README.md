@@ -14,4 +14,8 @@ Integrantes:
     <img src="https://github.com/user-attachments/assets/9f3dc245-b0f9-4123-a078-c30e898df8d4" alt="Salazar Gael" width="250" />
 </div>
 
+
+<img width="1844" height="791" alt="image" src="https://github.com/user-attachments/assets/4352a3cd-ccac-4b28-90ec-282392e4d39c" />
+<img width="1877" height="853" alt="image" src="https://github.com/user-attachments/assets/c5a6f1aa-a8ab-47ae-9a09-b6a6ea30968d" />
+
 ---
