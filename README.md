@@ -28,7 +28,7 @@ Integrantes:
 
 ## Arquitectura
 
-El sistema sigue una arquitectura modular en capas desacopladas (documentada en [docs/adr.md](docs/adr.md)), ejecutada dentro de una red interna de Docker (`solr_net`) con dos servicios principales:
+El sistema sigue una arquitectura modular en capas desacopladas, ejecutada dentro de una red interna de Docker (`solr_net`) con dos servicios principales:
 
 ```mermaid
 flowchart TB
@@ -64,7 +64,7 @@ flowchart TB
 
 1. **Capa de Presentación (`Sistema_busqueda_recuperacion/api/templates/index.html`)**
    - Interfaz web en español con soporte para modo claro y oscuro persistido en `localStorage`.
-   - Selector de modo de búsqueda (**Relevancia ponderada** y **Booleano**), sugerencias de autocompletado en vivo, banner de corrección ortográfica (`¿Quisiste decir ...?`), cajón desplegable de facetas (`Refinar`), exportación XML completa o por selección individual y modales para lanzar rastreo web e importar archivos `.pdf` / `.docx`.
+   - Selector de modo de búsqueda (**Relevancia ponderada** y **Booleano**), sugerencias de autocompletado en vivo, tiene corrección ortográfica (`¿Quisiste decir ...?`), cajón desplegable de (`Refinar`), exportación XML completa o por selección individual y modales para lanzar rastreo web e importar archivos `.pdf` / `.docx`.
 
 2. **Capa de API REST (`Sistema_busqueda_recuperacion/api/`)**
    - `main.py`: expone los endpoints HTTP sobre FastAPI y sirve la interfaz HTML en `/`.
@@ -82,9 +82,7 @@ flowchart TB
    - `importers.py`: extrae texto, encabezados, tablas y metadatos de archivos `.pdf` (`pypdf`) y `.docx` (`python-docx`) tanto desde disco/CLI como desde bytes en Base64 vía API (`/api/import`).
    - `indexer.py` y `pipeline.py`: validan los campos obligatorios, generan un `id` determinista mediante SHA-256 sobre la URL normalizada, envían lotes de 25 documentos a `/update?commit=true` y reconstruyen el índice de `/suggest`.
 
-5. **Infraestructura (`Sistema_busqueda_recuperacion/docker-compose.yml` y `Dockerfile`)**
-   - `solr`: imagen oficial `solr:10.0.0` (contenedor `solr-ri`), expone el puerto `8983`, monta el volumen persistente `solr_data` y copia los archivos de `config/` al core `buscador_es` al arrancar.
-   - `web`: imagen `python:3.11-slim` (contenedor `buscador-web`), expone el puerto `8000`, ejecuta `uvicorn api.main:app` y espera a que el `healthcheck` de `solr` esté saludable usando `SOLR_URL=http://solr:8983/solr/buscador_es`.
+
 
 ### Esquema del índice (`buscador_es`) y análisis en español
 
@@ -171,7 +169,6 @@ Proyecto_final/
 ### Requisitos previos
 
 - **Docker** y **Docker Compose** (v2).
-- Opcional para ejecución local fuera de contenedores: **Python 3.11+**.
 
 ### 1. Levantar los servicios con Docker Compose
 
